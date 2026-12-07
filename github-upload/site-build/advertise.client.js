@@ -34,7 +34,7 @@
     var notes = { ticker: left == null ? '' : left === 0 ? 'ALL SPOTS TAKEN' : left + ' OF ' + st.ticker_slots + ' SPOTS OPEN', newsletter: st.subscribers ? n(st.subscribers) + ' SUBSCRIBERS' : '', post: '', magazine: 'LIMITED SPOTS' };
     $$('.pack').forEach(function (b) {
       var k = b.getAttribute('data-pkg'); b.setAttribute('aria-checked', String(S.pkg === k));
-      $('.pp', b).textContent = money(P[k]);
+      var pp = $('.pp', b); if (pp) pp.textContent = money(P[k]);   // card prices hidden (Dec 7): the total shows in the form before payment
       var nt = $('.pn', b); nt.textContent = notes[k]; nt.hidden = !notes[k]; nt.classList.toggle('hot', k === 'ticker' && left === 0);
     });
     // preview

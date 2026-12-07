@@ -38,6 +38,21 @@ const ORG = { '@type': 'Organization', '@id': SITE + '/#org', name: 'PetrolMeets
   sameAs: ['https://x.com/PetrolMeets', 'https://www.instagram.com/petrolmeets', 'https://www.tiktok.com/@petrolmeets', 'https://www.facebook.com/profile.php?id=61594763247119'] };
 const postUrl = p => (p.sponsor ? '/sponsored/' : '/news/') + p.slug + '/';
 const freeOf = m => /^free$/i.test(String(m.entry || '').trim()) ? true : /\$\s*\d/.test(String(m.entry || '')) ? false : null;
+// schema.org PostalAddress from "street, City, Texas 78737, United States" (falls back to the area).
+const postal = m => {
+  const parts = String(m.address || '').split(',').map(x => x.trim()).filter(Boolean).filter(x => !/^(united states|usa|us)$/i.test(x));
+  const out = { '@type': 'PostalAddress', addressRegion: 'TX', addressCountry: 'US' };
+  if (parts.length) { const last = parts[parts.length - 1], z = last.match(/\b(\d{5})(?:-\d{4})?\b/);
+    if (z) out.postalCode = z[1];
+    if (/^(texas|tx)\b/i.test(last) || z) parts.pop();
+    if (parts.length) out.addressLocality = parts.pop();
+    if (parts.length) out.streetAddress = parts.join(', '); }
+  if (!out.addressLocality) out.addressLocality = m.area || 'Austin';
+  return out;
+};
+// schema.org Offer when the price is known: free, or a single "$N" amount.
+const offerOf = m => { const f = freeOf(m); if (f === null) return null; const a = String(m.entry || '').match(/\$\s*(\d+(?:\.\d{1,2})?)/);
+  return { '@type': 'Offer', price: f ? '0' : a ? a[1] : undefined, priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: SITE + '/meets/' + m.slug + '/' }; };
 
 // ---------- shared page shell (Blaze v4 look · LIGHT / DARK, same as the homepage; choice in localStorage pm-theme) ----------
 const CSS = `*{box-sizing:border-box}
@@ -144,14 +159,15 @@ const appLinks = m => ({ apple: `https://maps.apple.com/?daddr=${m.lat},${m.lng}
 
 function meetPage(m, others, cfg) {
   const path = '/meets/' + m.slug + '/', n = noticeOf(m), ended = new Date(endOf(m)) < new Date(), far = !inMetro(m), free = freeOf(m);
-  const status = { cancelled: 'EventCancelled', postponed: 'EventPostponed', moved: 'EventRescheduled', time_changed: 'EventRescheduled' }[n] || 'EventScheduled';
+  const status = { cancelled: 'EventCancelled', postponed: 'EventPostponed' }[n] || 'EventScheduled';
   const ld = { '@context': 'https://schema.org', '@type': 'Event', name: m.title, startDate: iso(m.starts_at), endDate: iso(endOf(m)),
     eventStatus: 'https://schema.org/' + status, eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', url: SITE + path, image: [SITE + '/og.png'],
     description: meetDesc(m),
-    location: { '@type': 'Place', name: m.private ? (m.area || 'Austin area') : (m.venue || m.area), address: m.private ? { '@type': 'PostalAddress', addressLocality: m.area, addressRegion: 'TX', addressCountry: 'US' } : (m.address || m.area + ', TX'),
+    location: { '@type': 'Place', name: m.private ? (m.area || 'Austin area') : (m.venue || m.address || m.area), address: m.private ? { '@type': 'PostalAddress', addressLocality: m.area, addressRegion: 'TX', addressCountry: 'US' } : postal(m),
       ...(m.private ? {} : { geo: { '@type': 'GeoCoordinates', latitude: m.lat, longitude: m.lng } }) },
     ...(m.org ? { organizer: { '@type': 'Organization', name: m.org.name || '@' + m.org.handle, ...(/^@?[A-Za-z0-9._]{2,30}$/.test(String(m.org.handle || '')) ? { url: 'https://www.instagram.com/' + String(m.org.handle).replace(/^@/, '') + '/' } : {}) } } : {}),
-    ...(free !== null ? { isAccessibleForFree: free } : {}) };
+    ...(free !== null ? { isAccessibleForFree: free } : {}),
+    ...(offerOf(m) ? { offers: offerOf(m) } : {}) };
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Meets', item: SITE + '/meets/' }, { '@type': 'ListItem', position: 2, name: m.title, item: SITE + path }] };
   const L = !m.private && Number.isFinite(+m.lat) ? appLinks(m) : null;
   const kindLabel = m.kind === 'drive' ? 'Drive / cruise' : m.kind === 'event' ? 'Event' : 'Car meet';
@@ -288,10 +304,10 @@ function magPreview(cfg) {
 
 function sponsoredIndex(list, cfg) {
   const ld = { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: list.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + postUrl(p), name: p.title })) };
-  return head({ title: 'Sponsored posts | PetrolMeets', desc: 'Every sponsored post on PetrolMeets: Austin car shops, detailers and businesses, written with PetrolMeets and clearly labelled.', path: '/sponsored/', ld, on: 'mag' })
+  return head({ title: 'Sponsored posts | PetrolMeets', desc: 'Every sponsored post on PetrolMeets: Austin car shops, detailers and businesses, written with PetrolMeets and clearly labelled.', path: '/sponsored/', ld, on: 'mag', ...(list.length ? {} : { extra: '<meta name="robots" content="noindex">' }) })
     + `<main class="w" style="padding-top:36px"><div class="k">Paid partnerships</div><h1>Sponsored posts</h1><p class="dek">Austin car businesses we’ve written about with them. Every one is paid for and labelled sponsored.</p><div class="dash"></div>`
     + (list.length ? `<div class="grid">${list.map(p => tile(p)).join('')}</div>` : `<p class="mute" style="margin-top:24px">No sponsored posts yet.</p>`)
-    + `<div class="card" style="margin-top:32px"><b style="font-size:19px">Want your shop here?</b><p class="mute" style="margin:6px 0 0">A sponsored post gets its own page that stays up for good, plus a highlight in the Magazine.</p><div class="btns"><a class="btn" href="/advertise/?package=post">See sponsored posts →</a></div></div>`
+    + `<div class="card" style="margin-top:32px"><b style="font-size:19px">Want your shop here?</b><p class="mute" style="margin:6px 0 0">A sponsored post gets its own page that stays up for good, plus a highlight in the Magazine.</p><div class="btns"><a class="btn red" href="/advertise/?package=post">Sponsor a post →</a><a class="btn ghost" href="mailto:info@petrolmeets.com?subject=Sponsored%20post%20on%20PetrolMeets">Ask a question</a></div></div>`
     + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
 }
 const moved = to => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="${SITE}${to}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${to}"></head><body><a href="${to}">This post moved here.</a></body></html>`;
@@ -303,7 +319,7 @@ function llms(upcoming, posts) {
 
 > PetrolMeets lists every car meet, cars & coffee, cruise and car show in Austin, Texas and Central Texas on one map. Free to use. Website: ${SITE}. Contact: info@petrolmeets.com.
 
-PetrolMeets is based in Austin, Texas. Meets are checked before they go on the map. Each meet has its own page with the date, time, place and host. There is a free weekly email every Thursday and a monthly online magazine about the Austin car scene.
+PetrolMeets is based in Austin, Texas. Meets are checked before they go on the map: by our software first, and by a person whenever the software isn't sure. Each meet has its own page with the date, time, place and host. There is a free weekly email every Thursday and a monthly online magazine about the Austin car scene.
 
 ## Main pages
 - [Car meets in Austin this week](${SITE}/meets/): every upcoming meet, by day
@@ -364,7 +380,7 @@ function advertisePage(cfg) {
     + `<main class="w adv"><div id="adv-banner" class="notice adv-banner" role="status" hidden></div>`
     + `<section><div class="k">Sponsors</div><span class="script">Reach Austin’s</span><h1 class="mag" style="text-shadow:var(--hs-c)">CAR SCENE</h1><p class="dek">A spot in front of Austin drivers who open PetrolMeets because they want to find their next car meet. Detailers, tint and wrap shops, parts, tires, food trucks, photographers: this is your crowd.</p><div class="dash"></div></section>`
     + `<section><h2>Who visits</h2><p class="mute">Car people around Austin checking what’s on this week. <span id="adv-mobile">Most are on a phone.</span></p><div class="stats">${stat('visits_day', 'visits a day on average')}${stat('visits_7d', 'visits in the last 7 days')}${stat('subscribers', 'weekly email subscribers')}${stat('meets_30d', 'meets on the map, next 30 days')}</div><p class="mute" id="adv-asof" style="font-size:13px;margin:12px 0 0">Loading live numbers…</p></section>`
-    + `<section><h2>Pick a spot</h2><div class="packs" role="radiogroup" aria-label="Sponsorship">${PK.map(([k, nm, per, c, b], i) => `<button type="button" class="pack" role="radio" data-pkg="${k}" aria-checked="${i === 0}"><span class="pt"><span class="dot"></span>${esc(nm)}</span><span><span class="pp">$${c / 100}</span><span class="per">${per}</span></span><span class="pb">${esc(b)}</span><span class="pn" hidden></span></button>`).join('')}</div></section>`
+    + `<section><h2>Pick a spot</h2><div class="packs" role="radiogroup" aria-label="Sponsorship">${PK.map(([k, nm, per, c, b], i) => `<button type="button" class="pack" role="radio" data-pkg="${k}" aria-checked="${i === 0}"><span class="pt"><span class="dot"></span>${esc(nm)}</span><span class="pb">${esc(b)}</span><span class="pn" hidden></span></button>`).join('')}</div></section>`
     + `<section><h2>How it looks</h2><p class="mute" id="pv-label">The sponsor ticker, on every page</p>`
     + `<div data-pv="ticker"><div class="pv-tick"><span class="l">SPONSORS</span><span class="r"><span class="ini" data-v="ini">YS</span><span style="overflow:hidden;text-overflow:ellipsis"><b data-v="name">Your shop</b><span class="mute">: <span data-v="pitch">your pitch</span></span></span></span></div><p class="pv-note">Scrolls across the top of every page, under the menu. Pauses when someone hovers it.</p></div>`
     + `<div data-pv="newsletter" hidden><div class="pv-mail"><span class="l">THIS WEEK’S SPONSOR</span><span style="font-size:16px;line-height:1.5"><b data-v="name">Your shop</b> · <span data-v="pitch">your pitch</span></span><a>Learn more →</a></div><p class="pv-note">Near the top of the Thursday email, above the week’s meets.</p></div>`
@@ -421,7 +437,7 @@ magIssues.forEach(is => put('news/' + is.slug + '/index.html', issuePage(is, mag
 put('rss.xml', rss('PetrolMeets Magazine', SITE + '/news/', 'Meet recaps, builds, guides and news from the Austin car scene.', posts.slice(0, 30).map(p => ({ title: (p.sponsor ? 'Sponsored: ' : '') + p.title, link: SITE + postUrl(p), date: p.published_at, desc: p.dek || '' })), SITE + '/rss.xml'));
 put('meets/rss.xml', rss('PetrolMeets: upcoming Austin car meets', SITE + '/meets/', 'Car meets, cruises and shows around Austin.', upcoming.slice(0, 60).map(m => ({ title: (noticeOf(m) ? NOTICE[noticeOf(m)] + ': ' : '') + m.title + ' · ' + fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }), link: SITE + '/meets/' + m.slug + '/', date: m.updated_at || m.starts_at, desc: meetDesc(m) })), SITE + '/meets/rss.xml'));
 
-const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'daily', '0.8'], ['/advertise/', 'weekly', '0.5'], ['/terms/', 'monthly', '0.2'], ['/privacy/', 'monthly', '0.2'], ['/guidelines/', 'monthly', '0.2'], ['/sponsored/', 'weekly', '0.4']]
+const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'daily', '0.8'], ['/advertise/', 'weekly', '0.5'], ['/terms/', 'monthly', '0.2'], ['/privacy/', 'monthly', '0.2'], ['/guidelines/', 'monthly', '0.2']].concat(sponsoredPosts.length ? [['/sponsored/', 'weekly', '0.4']] : [])
   .map(([u, f, p]) => `<url><loc>${SITE}${u}</loc><changefreq>${f}</changefreq><priority>${p}</priority></url>`)
   .concat(upcoming.map(m => `<url><loc>${SITE}/meets/${m.slug}/</loc><lastmod>${iso(m.updated_at || m.starts_at)}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>`))
   .concat(((magRaw && magRaw.issues) || []).map(is => `<url><loc>${SITE}/news/${is.slug}/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`))
@@ -436,9 +452,7 @@ if (existsSync(homeFile)) {
   const desc = 'Car meets, cruises and car shows in Austin, Texas this week. Cars & coffee, JDM, Euro, trucks and more.';
   const week = upcoming.filter(m => inMetro(m) && m.status !== 'cancelled' && new Date(m.starts_at) < new Date(Date.now() + 7 * 864e5));
   const ldSite = { '@context': 'https://schema.org', '@graph': [ORG, { '@type': 'WebSite', '@id': SITE + '/#site', name: 'PetrolMeets', url: SITE + '/', publisher: { '@id': SITE + '/#org' } },
-    { '@type': 'ItemList', name: 'Car meets in Austin this week', itemListElement: week.slice(0, 30).map((m, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Event', name: m.title, url: SITE + '/meets/' + m.slug + '/', startDate: iso(m.starts_at), endDate: iso(endOf(m)),
-      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled', image: [SITE + '/og.png'],
-      location: { '@type': 'Place', name: m.private ? (m.area || 'Austin area') : (m.venue || m.area || 'Austin'), address: m.private ? { '@type': 'PostalAddress', addressLocality: m.area, addressRegion: 'TX', addressCountry: 'US' } : (m.address || (m.area || 'Austin') + ', TX') } } })) }] };
+    { '@type': 'ItemList', name: 'Car meets in Austin this week', itemListElement: week.slice(0, 30).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/meets/' + m.slug + '/', name: m.title })) }] };
   const tags = `<!--pm-seo--><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}/"><meta property="og:title" content="PetrolMeets: every car meet in Austin, on one map"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE}/og.png"><meta property="og:url" content="${SITE}/"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" title="PetrolMeets News" href="${SITE}/rss.xml"><script type="application/ld+json">${JSON.stringify(ldSite).replace(/</g, '\\u003c')}</script><noscript><style>#__bundler_thumbnail,#__bundler_loading{display:none!important}body{display:block!important}</style></noscript><!--/pm-seo-->`;
   const body = `<!--pm-seo--><div id="pm-static" style="max-width:860px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;color:#222"><h1>Every car meet in Austin. One map.</h1><p>${esc(desc)}</p><h2>Coming up</h2><ul>${upcoming.filter(inMetro).slice(0, 40).map(m => `<li><a href="/meets/${m.slug}/">${esc(m.title)}</a> · ${esc(fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} ${esc(time(m.starts_at))} · ${esc(m.area || '')}</li>`).join('')}</ul><p><a href="/meets/">All meets</a> · <a href="/news/">Magazine</a> · <a href="/sponsored/">Sponsored posts</a> · <a href="/advertise/">Advertise</a></p>${posts.length ? `<h2>Magazine</h2><ul>${posts.slice(0, 6).map(p => `<li><a href="${esc(postUrl(p))}">${esc(p.title)}</a></li>`).join('')}</ul>` : ''}</div><!--/pm-seo-->`;
   h = h.replace(/\s*<div[^>]*>\s*This page requires JavaScript to display\.\s*<\/div>/i, '');
