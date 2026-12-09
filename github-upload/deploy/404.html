@@ -6,28 +6,44 @@
 <meta name="robots" content="noindex">
 <title>Page not found | PetrolMeets</title>
 <link rel="icon" href="/icons/icon-192.png">
+<link rel="preload" href="/fonts/Archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  :root { --bg:#f4f1ea; --ink:#15161a; --mute:#6b6860; --accent:#ff3131; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#15161a; --ink:#f4f1ea; --mute:#a19d93; } }
+  @font-face { font-family:'Archivo'; font-style:normal; font-weight:100 900; font-stretch:62% 125%; font-display:swap; src:url('/fonts/Archivo.woff2') format('woff2'); }
+  @font-face { font-family:'Archivo'; font-style:italic; font-weight:100 900; font-stretch:62% 125%; font-display:swap; src:url('/fonts/Archivo-Italic.woff2') format('woff2'); }
+  @font-face { font-family:'Yellowtail'; font-style:normal; font-weight:400; font-display:swap; src:url('/fonts/Yellowtail.woff2') format('woff2'); }
+  :root { --bg:#EFECEE; --card:#FAF9FA; --ink:#15161A; --mute:#5E5A5E; --line:#E4E0E3; --cyan:#22E4FE; --orange:#FE5807; --script:#D24A08; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#15161A; --card:#1E1F24; --ink:#FAF9FA; --mute:#A9A4A8; --line:#2E2F36; --script:#FE7A3A; } }
   * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); color:var(--ink);
-         font-family:system-ui,-apple-system,"Segoe UI",sans-serif; padding:24px 16px; }
-  main { max-width:460px; width:100%; }
-  .k { font:600 12px/1 ui-monospace,Menlo,monospace; letter-spacing:.16em; color:var(--accent); }
-  h1 { font-size:clamp(28px,7vw,40px); line-height:1.05; margin:12px 0 10px; letter-spacing:-.01em; }
-  p { color:var(--mute); line-height:1.5; margin:0 0 22px; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--ink); font-family:'Archivo',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  header { padding:16px clamp(16px,4vw,32px); }
+  .brand { display:inline-flex; align-items:center; gap:9px; color:var(--ink); text-decoration:none; }
+  .brand img { height:38px; width:auto; filter:drop-shadow(1px 2px 2px rgba(60,50,56,.2)); }
+  .brand i { font-family:'Yellowtail',cursive; font-style:normal; font-size:24px; line-height:1; }
+  .brand b { font-weight:900; font-style:italic; font-stretch:125%; font-size:13.5px; letter-spacing:.02em; }
+  .brand span { display:flex; align-items:baseline; gap:3px; }
+  main { flex:1; display:flex; align-items:center; justify-content:center; padding:24px 16px 64px; }
+  .box { max-width:520px; width:100%; }
+  .k { font-size:11px; font-weight:800; letter-spacing:.26em; color:var(--mute); display:flex; align-items:center; gap:10px; }
+  .k::before { content:''; width:22px; height:2px; background:var(--orange); }
+  .s { font-family:'Yellowtail',cursive; font-size:clamp(34px,8vw,48px); line-height:1; color:var(--script); margin:18px 0 0; }
+  h1 { font-weight:900; font-style:italic; font-stretch:115%; font-size:clamp(36px,9vw,58px); line-height:.95; margin:2px 0 14px; letter-spacing:-.01em; text-transform:uppercase; text-shadow:3px 3px 0 var(--cyan); }
+  p { color:var(--mute); line-height:1.55; margin:0 0 26px; font-size:16px; }
   nav { display:flex; flex-wrap:wrap; gap:10px; }
-  a { display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border-radius:999px; text-decoration:none; font-weight:600;
-      border:1px solid currentColor; color:var(--ink); }
-  a.go { background:var(--accent); border-color:var(--accent); color:#fff; }
+  nav a { display:inline-flex; align-items:center; min-height:46px; padding:0 20px; border-radius:12px; text-decoration:none; font-weight:700; font-size:15px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  nav a:hover { border-color:var(--ink); }
+  nav a.go { background:var(--cyan); border-color:var(--cyan); color:#15161A; box-shadow:3px 3px 0 rgba(11,104,120,.35); }
 </style>
 </head>
 <body>
+<header><a class="brand" href="/"><img src="/assets/pm-emblem-sm.webp" alt="PetrolMeets"><span><i>Petrol</i><b>MEETS</b></span></a></header>
 <main>
-  <div class="k">404 · WRONG TURN</div>
-  <h1>That page isn't here.</h1>
-  <p>The link may be old, or the meet already happened. Every upcoming meet is on the map.</p>
-  <nav><a class="go" href="/">Open the map</a><a href="/meets/">All meets</a><a href="/news/">Magazine</a></nav>
+  <div class="box">
+    <div class="k">404 · WRONG TURN</div>
+    <div class="s">Missed the exit</div>
+    <h1>That page isn’t here.</h1>
+    <p>The link may be old, or the meet already happened. Every upcoming meet is on the map.</p>
+    <nav><a class="go" href="/">Open the map</a><a href="/meets/">All meets</a><a href="/news/">Magazine</a></nav>
+  </div>
 </main>
 </body>
 </html>

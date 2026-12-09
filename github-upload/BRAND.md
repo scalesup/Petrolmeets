@@ -36,3 +36,9 @@ The current look is the one on petrolmeets.com (Dec 2026). The old mark (a small
 ## Where it's implemented
 - Admin shell (sidebar, buttons, tiles, cards): CSS inside `deploy/admin/index.html` and `deploy/admin/review/index.html` (classes `ax-*`, `rq-*`).
 - Public site tokens: `:root` in `deploy/index.html`.
+
+## Brand files (Dec 2026)
+- `deploy/icons/*` app icons and favicon: emblem on ink (`#15161A`).
+- `deploy/og.png` link-share image (1200×630).
+- `deploy/assets/pm-logo-email.png` logo lockup for emails (show at 200 px wide).
+- Emails: light paper background, card, cyan buttons with ink text, orange kickers (see the `newsletter` edge function `shell`).
