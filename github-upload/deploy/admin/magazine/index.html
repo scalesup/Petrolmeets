@@ -53,9 +53,18 @@ textarea{height:auto;min-height:80px;padding:8px 10px;resize:vertical;line-heigh
 .help{font-size:13px;color:var(--mute);line-height:1.5}.help code{background:#0B0B0A;padding:1px 5px;border-radius:5px;color:var(--ink)}
 @media (max-width:1100px){.pages,.grid2{grid-template-columns:1fr}}
 @media (max-width:760px){.wrap{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}}
+
+.axm{position:relative;font-family:'Barlow',system-ui,sans-serif;z-index:200}
+.axm>summary{list-style:none;cursor:pointer;height:34px;padding:0 12px;border-radius:9px;border:1px solid currentColor;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;letter-spacing:0;text-transform:none;opacity:.85;white-space:nowrap}
+.axm>summary::-webkit-details-marker{display:none}
+.axm[open]>summary{opacity:1}
+.axm-p{position:absolute;left:0;top:42px;width:250px;max-height:min(70vh,620px);overflow:auto;background:#17161a;color:#e9e7e2;border-radius:12px;padding:6px 8px 10px;box-shadow:0 18px 40px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.axm-g{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8d8a84;padding:12px 10px 4px}
+.axm-p a{display:block;padding:8px 10px;border-radius:7px;color:#e9e7e2 !important;text-decoration:none;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}
+.axm-p a:hover{background:#2a292f}
 </style></head>
 <body>
-<header><b>MAGAZINE EDITOR</b><nav><a href="/admin/">Admin</a><a href="/admin/news/">Newsroom</a><a href="/news/" target="_blank">Live magazine ↗</a></nav><span class="sp"></span><span class="st" id="st"></span></header>
+<header><details class="axm"><summary>☰ All tools</summary><div class="axm-p"><div class="axm-g">Overview</div><a href="/admin/">Dashboard</a><a href="/admin/#visitors">Visitors</a><div class="axm-g">Moderation</div><a href="/admin/review/">Review queue</a><a href="/admin/review/?tab=held">Held</a><a href="/admin/review/?tab=live">Live meets</a><a href="/admin/review/?tab=compare">Side by side</a><a href="/admin/review/?tab=auto">Auto-approved</a><a href="/admin/review/?tab=claims">Claims</a><a href="/admin/review/?tab=vendors">Vendors</a><a href="/admin/review/?tab=content">Reported content</a><a href="/admin/review/?tab=edits">Host edits</a><a href="/admin/review/?tab=age">Age checks</a><a href="/admin/review/?tab=archive">Archive</a><div class="axm-g">Publishing</div><a href="/admin/news/">Newsroom</a><a href="/admin/news/?tab=mail">Newsletter</a><a href="/admin/news/?tab=notices">Meet notices</a><a href="/admin/magazine/">Magazine editor</a><div class="axm-g">Admin</div><a href="/admin/#ads">Ads &amp; sponsors</a><a href="/admin/#members">Members</a><a href="/admin/#launch">Launch checklist</a><a href="/admin/#accounts">Accounts &amp; consoles</a></div></details><b>MAGAZINE EDITOR</b><nav><a href="/admin/">Dashboard</a><a href="/admin/news/">Newsroom</a><a href="/news/" target="_blank">Live magazine ↗</a></nav><span class="sp"></span><span class="st" id="st"></span></header>
 <div id="app"><div class="gate">Loading…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/assets/magazine.js"></script>
