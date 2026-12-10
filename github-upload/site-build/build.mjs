@@ -66,7 +66,7 @@ a{color:var(--hot);text-decoration:none}a:hover{color:var(--orange)}:focus-visib
 .hd{position:sticky;top:0;z-index:20;padding:clamp(8px,2vw,12px) clamp(10px,2.5vw,16px) 0}
 .hd .bar{max-width:1320px;margin:0 auto;border-radius:16px;background:var(--glass);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 1px 0 var(--hi) inset,6px 14px 30px -12px rgba(60,50,56,.28);padding:0 clamp(10px,2vw,18px);min-height:62px;display:flex;align-items:center;gap:clamp(14px,3vw,32px)}
 .logo{flex:none;display:flex;align-items:center;gap:10px;color:var(--ink)}.logo:hover{color:var(--ink)}.logo img{height:40px;width:auto;filter:drop-shadow(1px 2px 2px rgba(60,50,56,.18))}
-.logo .p{font-family:Yellowtail,cursive;font-size:25px;line-height:1}.logo .m{font-weight:900;font-style:italic;font-stretch:125%;font-size:14px;letter-spacing:.02em}
+.logo .p{font-family:Yellowtail,cursive;font-size:25px;line-height:1;color:#FE5807}.logo .m{font-weight:900;font-style:italic;font-stretch:125%;font-size:14px;letter-spacing:.02em;color:#22E4FE;text-shadow:1px 1px 0 #0B6878}
 .hd nav{display:flex;gap:clamp(14px,2.4vw,26px);flex:1;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.hd nav a{font-size:14px;font-weight:500;color:var(--mute);padding:12px 0}.hd nav a.on{color:var(--ink);font-weight:700}
 .look{flex:none;display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--track);box-shadow:inset 2px 3px 6px rgba(0,0,0,.14)}
 .look button{height:34px;padding:0 11px;border:0;border-radius:8px;background:none;color:var(--mute);font:800 10.5px/1 Archivo,system-ui,sans-serif;letter-spacing:.16em;cursor:pointer}
