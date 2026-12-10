@@ -215,7 +215,7 @@
 .pmm-leaf>div:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.0),rgba(0,0,0,.18));opacity:var(--shade,0);transition:opacity .75s}\
 @media (max-width:819px){.pmm-desk{flex-wrap:wrap;gap:14px}.pmm-book{order:1;margin:0 calc(50% - var(--pw) / 2)}.pmm-arrow{order:2}}\
 .pmm-count{font:800 11px/1 Archivo,system-ui,sans-serif;letter-spacing:.2em;color:var(--faint,#888);text-transform:uppercase}\
-.pmm-ov{position:fixed;inset:0;z-index:1000;background:rgba(10,9,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto;display:flex;justify-content:center;padding:clamp(0px,3vw,40px) 0;animation:pmmIn .25s ease}\
+.pmm-ov{position:fixed;inset:0;z-index:1000;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:inherit;background:rgba(10,9,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto;justify-content:center;padding:clamp(0px,3vw,40px) 0;animation:pmmIn .25s ease}.pmm-ov[open]{display:flex}.pmm-ov::backdrop{background:transparent}\
 @keyframes pmmIn{from{opacity:0}to{opacity:1}}\
 .pmm-art-page{position:relative;width:min(820px,100%);background:#FFFFFF;color:#0C0C0A;margin:auto 0;box-shadow:0 30px 80px -20px rgba(0,0,0,.8);font-family:Archivo,system-ui,sans-serif;animation:pmmUp .35s cubic-bezier(.2,.8,.2,1)}\
 @keyframes pmmUp{from{transform:translateY(30px) scale(.97);opacity:0}to{transform:none;opacity:1}}\
@@ -558,7 +558,10 @@
   // ---------- article overlay ----------
   function article(slug, data, onClose) {
     css(); var p = (data.posts || {})[slug]; if (!p) return null;
-    var ov = h('div', 'pmm-ov'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', p.title);
+    // a real modal <dialog>: focus stays inside, the page behind is inert, Esc closes it natively.
+    // The dialog itself is the full-screen dimmed layer (so closedby="any" never sees an outside click):
+    // a tap on that layer, outside the article card, closes it.
+    var ov = h('dialog', 'pmm-ov'); ov.setAttribute('aria-label', p.title);
     var sp = p.sponsor || null, u = safeUrl(p.cover_url), when = p.published_at ? new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(p.published_at)) : '';
     var tcol = TAGC[String(p.tag || '').toUpperCase()] || 'var(--pmo,#F15419)';
     var card = h('article', 'pmm-art-page', '<button class="x" type="button" aria-label="Close">✕</button><div class="hero"' + (u ? ' role="img" aria-label="' + esc(p.cover_alt || p.title) + '" style="background-image:url(\'' + u.replace(/'/g, '%27') + '\')' + focus(p.cover_focus) + '"' : '') + '>' + (u ? '' : artBox(p.tag)) + '</div>'
@@ -570,12 +573,13 @@
             + (Array.isArray(p.faq) && p.faq.length ? '<div class="faq"><h3>Questions</h3>' + p.faq.map(function (x) { return '<details><summary>' + esc(x.q) + '</summary><p>' + esc(x.a) + '</p></details>'; }).join('') + '</div>' : '')
             + '<div class="foot"><button type="button" class="bk">← Back to the magazine</button><a href="/news/' + esc(slug) + '/">Open as a page</a></div></div>'));
     ov.appendChild(card);
-    function close() { ov.remove(); document.removeEventListener('keydown', key); document.documentElement.style.overflow = ''; onClose && onClose(); }
-    function key(e) { if (e.key === 'Escape') close(); }
+    function close() { if (ov.open) ov.close(); else done(); }
+    function done() { ov.remove(); document.documentElement.style.overflow = ''; onClose && onClose(); }
+    ov.addEventListener('close', done);
     card.querySelector('.x').onclick = close; card.querySelector('.bk').onclick = close;
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-    document.addEventListener('keydown', key); document.documentElement.style.overflow = 'hidden';
-    document.body.appendChild(ov); setTimeout(function () { card.querySelector('.x').focus(); }, 30);
+    document.documentElement.style.overflow = 'hidden';
+    document.body.appendChild(ov); ov.showModal(); setTimeout(function () { card.querySelector('.x').focus(); }, 30);
     return ov;
   }
 
@@ -584,7 +588,7 @@
     css(); opts = opts || {}; data = data || { issues: [], posts: {} };
     var issues = (data.issues || []).filter(function (i) { return i && i.slug; });
     var st = { issue: 0, view: 0, wide: true, busy: false };
-    root.innerHTML = ''; root.classList.add('pmm-r');
+    root.replaceChildren(); root.classList.add('pmm-r');
     if (!issues.length) { root.innerHTML = '<p style="text-align:center;font-weight:700">The first issue is on the way. <a href="/#newsletter">Get the weekly</a> and you won’t miss it.</p>'; return {}; }
     var bar = h('div', 'pmm-bar'), sel = h('select'); sel.setAttribute('aria-label', 'Issue');
     issues.forEach(function (is, i) { var o = h('option', '', esc(monthTag(is)) + ' · ISSUE ' + String(is.number || 1).padStart(2, '0')); o.value = i; sel.appendChild(o); });
@@ -626,11 +630,11 @@
     }
     function slotEl(fn, side) { var s = h('div', 'pmm-slot ' + side); if (fn) s.appendChild(fn()); return s; }
     function draw() {
-      book.innerHTML = ''; var pv = V[st.view].pages;
+      book.replaceChildren(); var pv = V[st.view].pages;
       if (st.wide) { book.appendChild(slotEl(pv[0], 'L')); book.appendChild(slotEl(pv[1], 'R')); }
       else book.appendChild(slotEl(pv[0], 'L'));
       prev.disabled = st.view === 0; next.disabled = st.view === V.length - 1;
-      chips.innerHTML = '';
+      chips.replaceChildren();
       var seen = {};
       V.forEach(function (v, i) {
         var key = v.week != null ? 'w' + v.week : v.label; if (seen[key]) return; seen[key] = 1;
@@ -653,12 +657,12 @@
       var leaf = h('div', 'pmm-leaf'), front = h('div', 'front'), bk = h('div', 'back');
       if (st.wide) {
         // under the leaf: the side that stays + the side being revealed
-        book.innerHTML = '';
+        book.replaceChildren();
         book.appendChild(slotEl(fwd ? a[0] : b[0], 'L')); book.appendChild(slotEl(fwd ? b[1] : a[1], 'R'));
         if (fwd) { leaf.style.right = '0'; leaf.style.transformOrigin = 'left center'; if (a[1]) front.appendChild(a[1]()); if (b[0]) bk.appendChild(b[0]()); }
         else { leaf.style.left = '0'; leaf.style.transformOrigin = 'right center'; if (a[0]) front.appendChild(a[0]()); if (b[1]) bk.appendChild(b[1]()); }
       } else {
-        book.innerHTML = ''; book.appendChild(slotEl(fwd ? b[0] : a[0], 'L'));
+        book.replaceChildren(); book.appendChild(slotEl(fwd ? b[0] : a[0], 'L'));
         leaf.style.left = '0'; leaf.style.transformOrigin = 'left center';
         if (fwd) { if (a[0]) front.appendChild(a[0]()); } else { if (b[0]) front.appendChild(b[0]()); leaf.style.transform = 'rotateY(-180deg)'; leaf.style.transition = 'none'; }
       }

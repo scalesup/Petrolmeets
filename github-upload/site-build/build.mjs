@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unbundle } from './unbundle.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'deploy');
 const SITE = 'https://petrolmeets.com';
@@ -56,7 +57,7 @@ const offerOf = m => { const f = freeOf(m); if (f === null) return null; const a
 
 // ---------- shared page shell (Blaze v4 look · LIGHT / DARK, same as the homepage; choice in localStorage pm-theme) ----------
 const CSS = `*{box-sizing:border-box}
-:root{--bg:#EFECEE;--card:#FAF9FA;--well:#EFECEE;--track:#E4E0E3;--ph:#E2DEE1;--glass:rgba(250,249,250,.88);--ink:#15161A;--mute:#5E5A5E;--faint:#8A8489;--rule:#B8B2B7;--line:rgba(21,22,26,.07);--hot:#C2440A;--orange:#FE5807;--cyan:#22E4FE;--solid:#15161A;--on-solid:#FAF9FA;--hi:#fff;--script:#D24A08;--sh:0 1px 0 #fff inset,3px 4px 0 rgba(60,50,56,.05),8px 18px 34px -18px rgba(60,50,56,.4);--hs-c:3px 3px 0 #22E4FE;--hs-o:3px 3px 0 #FE5807;--hs-script:0 1px 0 #fff,2px 4px 10px rgba(210,74,8,.22);--n-bg:#FFF4D1;--n-ink:#7A5400;color-scheme:light}
+:root{--bg:#EFECEE;--card:#FAF9FA;--well:#EFECEE;--track:#E4E0E3;--ph:#E2DEE1;--glass:rgba(250,249,250,.88);--ink:#15161A;--mute:#5E5A5E;--faint:#6F696E;--rule:#B8B2B7;--line:rgba(21,22,26,.07);--hot:#C2440A;--orange:#FE5807;--cyan:#22E4FE;--solid:#15161A;--on-solid:#FAF9FA;--hi:#fff;--script:#D24A08;--sh:0 1px 0 #fff inset,3px 4px 0 rgba(60,50,56,.05),8px 18px 34px -18px rgba(60,50,56,.4);--hs-c:3px 3px 0 #22E4FE;--hs-o:3px 3px 0 #FE5807;--hs-script:0 1px 0 #fff,2px 4px 10px rgba(210,74,8,.22);--n-bg:#FFF4D1;--n-ink:#7A5400;color-scheme:light}
 html[data-theme=han]{--bg:#07060D;--card:#13101D;--well:#0C0A14;--track:#1B1727;--ph:#1D1929;--glass:rgba(16,13,26,.84);--ink:#F4F0FA;--mute:#B3ACC4;--faint:#8E88A3;--rule:#4A4361;--line:rgba(255,255,255,.08);--hot:#FF5AA9;--orange:#FF2E88;--solid:#FF2E88;--on-solid:#0B0A12;--hi:rgba(255,255,255,.07);--script:#22E4FE;--sh:0 1px 0 rgba(255,255,255,.07) inset,8px 18px 34px -18px rgba(0,0,0,.6);--hs-c:0 0 14px rgba(34,228,254,.55),2px 2px 0 #FF2E88;--hs-o:0 0 14px rgba(255,46,136,.6),2px 2px 0 #22E4FE;--hs-script:0 0 10px rgba(34,228,254,.8),0 0 30px rgba(34,228,254,.35);--n-bg:#2B2410;--n-ink:#F5B301;color-scheme:dark}
 html[data-theme=han] body{background-image:radial-gradient(70% 45% at 90% -5%,rgba(255,46,136,.14),transparent 60%),radial-gradient(55% 40% at -5% 35%,rgba(34,228,254,.08),transparent 60%);background-attachment:fixed}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Archivo,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
@@ -445,18 +446,14 @@ const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'd
 put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
 put('robots.txt', `User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /admin/\nDisallow: /go/\nDisallow: /meets/missing/\nDisallow: /news/preview/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-// Homepage: real head tags + a plain list of meets/posts for crawlers (the app replaces it when JS runs).
-const homeFile = join(ROOT, 'index.html');
-if (existsSync(homeFile)) {
-  let h = readFileSync(homeFile, 'utf8').replace(/<!--pm-seo-->[\s\S]*?<!--\/pm-seo-->/g, '');
-  const desc = 'Car meets, cruises and car shows in Austin, Texas this week. Cars & coffee, JDM, Euro, trucks and more.';
-  const week = upcoming.filter(m => inMetro(m) && m.status !== 'cancelled' && new Date(m.starts_at) < new Date(Date.now() + 7 * 864e5));
-  const ldSite = { '@context': 'https://schema.org', '@graph': [ORG, { '@type': 'WebSite', '@id': SITE + '/#site', name: 'PetrolMeets', url: SITE + '/', publisher: { '@id': SITE + '/#org' } },
-    { '@type': 'ItemList', name: 'Car meets in Austin this week', itemListElement: week.slice(0, 30).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/meets/' + m.slug + '/', name: m.title })) }] };
-  const tags = `<!--pm-seo--><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}/"><meta property="og:title" content="PetrolMeets: every car meet in Austin, on one map"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE}/og.png"><meta property="og:url" content="${SITE}/"><meta name="twitter:card" content="summary_large_image"><link rel="alternate" type="application/rss+xml" title="PetrolMeets News" href="${SITE}/rss.xml"><script type="application/ld+json">${JSON.stringify(ldSite).replace(/</g, '\\u003c')}</script><noscript><style>#__bundler_thumbnail,#__bundler_loading{display:none!important}body{display:block!important}</style></noscript><!--/pm-seo-->`;
-  const body = `<!--pm-seo--><div id="pm-static" style="max-width:860px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;color:#222"><h1>Every car meet in Austin. One map.</h1><p>${esc(desc)}</p><h2>Coming up</h2><ul>${upcoming.filter(inMetro).slice(0, 40).map(m => `<li><a href="/meets/${m.slug}/">${esc(m.title)}</a> · ${esc(fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} ${esc(time(m.starts_at))} · ${esc(m.area || '')}</li>`).join('')}</ul><p><a href="/meets/">All meets</a> · <a href="/news/">Magazine</a> · <a href="/sponsored/">Sponsored posts</a> · <a href="/advertise/">Advertise</a></p>${posts.length ? `<h2>Magazine</h2><ul>${posts.slice(0, 6).map(p => `<li><a href="${esc(postUrl(p))}">${esc(p.title)}</a></li>`).join('')}</ul>` : ''}</div><!--/pm-seo-->`;
-  h = h.replace(/\s*<div[^>]*>\s*This page requires JavaScript to display\.\s*<\/div>/i, '');
-  h = h.replace(/<head>/i, '<head>' + tags).replace(/<body>/i, '<body>' + body);
-  writeFileSync(homeFile, h);
-}
+// Homepage: structured data + a plain list of meets/posts for crawlers, then unpack every page (see unbundle.mjs).
+const desc = 'Car meets, cruises and car shows in Austin, Texas this week. Cars & coffee, JDM, Euro, trucks and more.';
+const week = upcoming.filter(m => inMetro(m) && m.status !== 'cancelled' && new Date(m.starts_at) < new Date(Date.now() + 7 * 864e5));
+const ldSite = { '@context': 'https://schema.org', '@graph': [ORG, { '@type': 'WebSite', '@id': SITE + '/#site', name: 'PetrolMeets', url: SITE + '/', publisher: { '@id': SITE + '/#org' } },
+  { '@type': 'ItemList', name: 'Car meets in Austin this week', itemListElement: week.slice(0, 30).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/meets/' + m.slug + '/', name: m.title })) }] };
+const seoBody = `<!--pm-seo--><div id="pm-static" style="max-width:860px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;color:#222"><h1>Every car meet in Austin. One map.</h1><p>${esc(desc)}</p><h2>Coming up</h2><ul>${upcoming.filter(inMetro).slice(0, 40).map(m => `<li><a href="/meets/${m.slug}/">${esc(m.title)}</a> · ${esc(fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} ${esc(time(m.starts_at))} · ${esc(m.area || '')}</li>`).join('')}</ul><p><a href="/meets/">All meets</a> · <a href="/news/">Magazine</a> · <a href="/sponsored/">Sponsored posts</a> · <a href="/advertise/">Advertise</a></p>${posts.length ? `<h2>Magazine</h2><ul>${posts.slice(0, 6).map(p => `<li><a href="${esc(postUrl(p))}">${esc(p.title)}</a></li>`).join('')}</ul>` : ''}</div><!--/pm-seo-->`;
+unbundle(ROOT, { seo: {
+  head: `<link rel="alternate" type="application/rss+xml" title="PetrolMeets News" href="${SITE}/rss.xml"><script type="application/ld+json">${JSON.stringify(ldSite).replace(/</g, '\\u003c')}</script>`,
+  body: '<noscript>' + seoBody.replace(/<!--\/?pm-seo-->/g, '') + '</noscript>',
+} });
 console.log('site build done');

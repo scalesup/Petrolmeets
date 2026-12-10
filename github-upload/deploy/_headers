@@ -6,7 +6,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()
-  Strict-Transport-Security: max-age=31536000
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
 /admin/*
   X-Robots-Tag: noindex, nofollow
@@ -25,3 +25,16 @@
   Content-Type: application/json
 /.well-known/assetlinks.json
   Content-Type: application/json
+# Long-lived caching (Dec 10 audit). /_b/ files are named by their content hash (written by site-build/unbundle.mjs),
+# so they never change: cache for a year. Fonts, icons and images rarely change; scripts in /assets do, so they
+# revalidate after an hour but can be served from cache meanwhile.
+/_b/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800
+/assets/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/og.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

@@ -70,7 +70,7 @@ textarea{height:auto;min-height:80px;padding:8px 10px;resize:vertical;line-heigh
 <body>
 <header><details class="axm"><summary>☰ All tools</summary><div class="axm-p"><div class="axm-g">Overview</div><a href="/admin/">Dashboard</a><a href="/admin/#visitors">Visitors</a><div class="axm-g">Moderation</div><a href="/admin/review/">Review queue</a><a href="/admin/review/?tab=held">Held</a><a href="/admin/review/?tab=live">Live meets</a><a href="/admin/review/?tab=compare">Side by side</a><a href="/admin/review/?tab=auto">Auto-approved</a><a href="/admin/review/?tab=claims">Claims</a><a href="/admin/review/?tab=vendors">Vendors</a><a href="/admin/review/?tab=content">Reported content</a><a href="/admin/review/?tab=edits">Host edits</a><a href="/admin/review/?tab=age">Age checks</a><a href="/admin/review/?tab=archive">Archive</a><div class="axm-g">Publishing</div><a href="/admin/news/">Newsroom</a><a href="/admin/news/?tab=mail">Newsletter</a><a href="/admin/news/?tab=notices">Meet notices</a><a href="/admin/magazine/">Magazine editor</a><div class="axm-g">Admin</div><a href="/admin/#ads">Ads &amp; sponsors</a><a href="/admin/#members">Members</a><a href="/admin/#launch">Launch checklist</a><a href="/admin/#accounts">Accounts &amp; consoles</a></div></details><a class="axb" href="/admin/" style="color:#FAF9FA;"><img src="/assets/pm-emblem-sm.webp" alt=""><span><i>Petrol</i><b>MEETS</b></span></a><b>MAGAZINE EDITOR</b><nav><a href="/admin/">Dashboard</a><a href="/admin/news/">Newsroom</a><a href="/news/" target="_blank">Live magazine ↗</a></nav><span class="sp"></span><span class="st" id="st"></span></header>
 <div id="app"><div class="gate">Loading…</div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="/assets/magazine.js"></script>
 <script>
 (function () {
@@ -85,7 +85,7 @@ var L = PMMag.LAYOUTS;
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function h(tag, attrs, kids) { var e = document.createElement(tag); for (var k in (attrs || {})) { if (k === 'on') for (var ev in attrs.on) e.addEventListener(ev, attrs.on[ev]); else if (k === 'html') e.innerHTML = attrs[k]; else if (k === 'class') e.className = attrs[k]; else if (attrs[k] != null && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? '' : attrs[k]); } (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return e; }
 function toast(t, bad) { var d = h('div', { class: 'toast' + (bad ? ' err' : '') }, [t]); document.body.appendChild(d); setTimeout(function () { d.remove(); }, bad ? 6000 : 2400); }
-function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function clone(o) { return structuredClone(o); }
 function errMsg(e) { return (e && (e.message || e.details || e.hint)) || String(e); }
 
 async function rpc(fn, args) { var r = await sb.rpc(fn, args || {}); if (r.error) throw r.error; return r.data; }
@@ -111,11 +111,11 @@ function resetDraft() {
 function postMap() { var m = {}; S.posts.forEach(function (p) { m[p.slug] = p; }); return m; }
 function changed() { S.dirty = true; stEl.textContent = 'Unsaved changes'; stEl.style.color = 'var(--yel)'; }
 
-function gate(msg, link) { app.innerHTML = ''; app.appendChild(h('div', { class: 'gate' }, [h('h2', {}, [msg]), link ? h('p', { html: link }) : null])); }
+function gate(msg, link) { app.replaceChildren(); app.appendChild(h('div', { class: 'gate' }, [h('h2', {}, [msg]), link ? h('p', { html: link }) : null])); }
 
 // ---------- render ----------
 function render() {
-  app.innerHTML = '';
+  app.replaceChildren();
   stEl.textContent = S.dirty ? 'Unsaved changes' : 'All changes saved'; stEl.style.color = S.dirty ? 'var(--yel)' : '';
   var wrap = h('div', { class: 'wrap' }), side = h('aside'), main = h('main');
   wrap.appendChild(side); wrap.appendChild(main); app.appendChild(wrap);
@@ -217,7 +217,7 @@ function coverEditor(main, I) {
   actions(main, PMMag.monthTag(I) + ' · Cover', function () { delIssue(I); });
   var g = h('div', { class: 'grid2' }), left = h('div', { class: 'card', style: 'display:grid;gap:12px' }), right = h('div', { class: 'prev' });
   g.appendChild(left); g.appendChild(right); main.appendChild(g);
-  function paint() { right.innerHTML = ''; var el = PMMag.cover({ slug: I.slug, month: I.month, number: D.number, title: D.title, cover: C }); el.style.maxWidth = '560px'; el.style.margin = '0 auto'; right.appendChild(el); }
+  function paint() { right.replaceChildren(); var el = PMMag.cover({ slug: I.slug, month: I.month, number: D.number, title: D.title, cover: C }); el.style.maxWidth = '560px'; el.style.margin = '0 auto'; right.appendChild(el); }
   function fld(lbl, key, obj, type, ph, cls) { var i = h(type === 'area' ? 'textarea' : 'input', { type: type === 'area' ? null : (type || 'text'), placeholder: ph || '' }); i.value = obj[key] == null ? '' : obj[key];
     i.addEventListener('input', function () { obj[key] = type === 'number' ? parseInt(i.value, 10) || 1 : i.value; changed(); paint(); }); return h('label', { class: 'f' + (cls ? ' ' + cls : '') }, [lbl, i]); }
   var mode = h('select', {}, [h('option', { value: 'auto' }, ['Design it for me (photo + cover lines)']), h('option', { value: 'image' }, ['Use my finished cover image'])]);
@@ -314,7 +314,7 @@ function spreadEditor(main, I) {
   function repaint() {
     var pm = postMap();
     [0, 1].forEach(function (pi) {
-      var pv = previews[pi]; pv.innerHTML = '';
+      var pv = previews[pi]; pv.replaceChildren();
       var wr = weekRange(D);
       pv.appendChild(PMMag.page(D.pages[pi], { posts: pm, meets: S.meets || sampleMeets(), sponsors: S.sponsors, edit: true, issue: I, theme: ((I && I.cover) || {}).theme, side: pi ? 'right' : 'left', num: pi + 2, run: { title: D.title || 'Week ' + D.week, issue: PMMag.monthTag(I), from: wr.from, to: wr.to },
         selected: S.page === pi ? S.item : null,
