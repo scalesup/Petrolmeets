@@ -5,3 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
+
+# Small server functions (cached API responses). See netlify/functions/.
+[functions]
+  directory = "netlify/functions"
