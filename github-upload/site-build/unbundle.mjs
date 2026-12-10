@@ -78,7 +78,9 @@ export function unbundle(ROOT, { seo } = {}) {
     // accessibility polish the export can't carry: the light-theme "faint" grey failed WCAG contrast (3.1:1 -> 4.6:1),
     // and the emblem next to the Petrol/MEETS wordmark is decorative (its alt text repeated the words beside it)
     tpl = tpl.replace(/#8A8489/gi, '#6F696E').replace(/(<img[^>]*src="\/assets\/pm-emblem-sm\.webp"[^>]*?)alt="PetrolMeets"/g, '$1alt=""');
-    if (!/<link[^>]+rel="(?:shortcut )?icon"/i.test(tpl)) tpl = tpl.replace(/<\/head>/i, '<link rel="icon" href="/icons/icon-192.png"></head>');
+    // One favicon set on every page (new file names so Google re-fetches the new logo)
+    tpl = tpl.replace(/<link[^>]+rel="(?:shortcut )?icon"[^>]*>/gi, '').replace(/<link[^>]+rel="apple-touch-icon"[^>]*>/gi, '');
+    tpl = tpl.replace(/<\/head>/i, '<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icons/fav-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/icons/fav-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/fav-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"></head>');
     // language for screen readers, translation and search
     tpl = tpl.replace(/<html(?![^>]*\blang=)([^>]*)>/i, '<html lang="en"$1>');
     writeFileSync(file, tpl);
