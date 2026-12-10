@@ -17,10 +17,16 @@ const rpc = async (fn, body) => {
 export default async (req) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('method', { status: 405 });
   try {
-    const [meets, sponsors, posts, config] = await Promise.all([
+    const [meets, sponsors, posts, config, full] = await Promise.all([
       rpc('web_meets', { p_days: 60 }), rpc('web_sponsors', { p_kind: 'site' }), rpc('web_posts', { p_limit: 3 }), rpc('web_config'),
+      rpc('web_meets_build').catch(() => null),
     ]);
     if (!Array.isArray(meets)) throw new Error('meets shape');
+    // Public meets: add the venue, street address and exact pin (already public on the /meets/ pages). Private meets stay area-only.
+    if (Array.isArray(full)) {
+      const by = new Map(full.map(x => [x.id, x]));
+      for (const m of meets) { const f = by.get(m.id); if (f && !m.private && !f.private && f.address) { m.venue = f.venue; m.address = f.address; m.xlat = f.lat; m.xlng = f.lng; } }
+    }
     return new Response(JSON.stringify({ at: new Date().toISOString(), meets, sponsors: sponsors || [], posts: posts || [], config: config || {} }), {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
