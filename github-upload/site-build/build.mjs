@@ -77,7 +77,7 @@ a{color:var(--hot);text-decoration:none}a:hover{color:var(--orange)}:focus-visib
 h1{font-weight:900;font-style:italic;font-stretch:120%;font-size:clamp(34px,6.4vw,64px);line-height:.98;letter-spacing:-.015em;margin:10px 0 16px;text-wrap:balance;text-shadow:var(--hs-c)}
 h1.mag{font-stretch:125%;font-size:clamp(52px,11vw,120px);line-height:.9;margin-top:0;text-shadow:var(--hs-o)}
 h2{font-weight:900;font-style:italic;font-stretch:118%;font-size:clamp(24px,3.4vw,32px);letter-spacing:-.01em;margin:44px 0 14px}
-.mute{color:var(--mute)}.card{background:var(--card);border-radius:16px;padding:clamp(16px,2.6vw,22px);box-shadow:var(--sh)}
+.mute{color:var(--mute)}.tick{color:#0B6878;font-weight:800}.card{background:var(--card);border-radius:16px;padding:clamp(16px,2.6vw,22px);box-shadow:var(--sh)}
 .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px 16px;margin:0}.row dt{color:var(--faint);font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;padding-top:3px}.row dd{margin:0}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.btn{height:48px;padding:0 18px;display:inline-flex;align-items:center;border-radius:12px;background:var(--cyan);color:#15161A;font-size:14px;font-weight:700;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -3px 0 rgba(0,120,140,.25) inset}.btn:hover{color:#15161A}
 .btn.red{background:var(--solid);color:var(--on-solid);box-shadow:none}.btn.line{background:var(--well);color:var(--ink);box-shadow:0 1px 0 var(--hi) inset,0 -2px 0 rgba(0,0,0,.08) inset}
@@ -180,12 +180,17 @@ function meetPage(m, others, cfg) {
     + `<dt>Where</dt><dd>${m.private ? `${esc(m.area || 'Austin area')}<br><span class="mute">Private meet: the host shares the spot with approved guests.</span>` : (m.venue && m.venue !== m.address ? `<b>${esc(m.venue)}</b>${m.address ? '<br>' + esc(m.address) : ''}` : `<b>${esc(m.address || m.venue || '')}</b>`)}</dd>`
     + (m.scenes?.length ? `<dt>Scene</dt><dd>${esc(m.scenes.join(' · '))}</dd>` : '')
     + (m.entry ? `<dt>Entry</dt><dd>${esc(m.entry)}</dd>` : '')
-    + (m.org ? `<dt>Host</dt><dd>${esc(m.org.name || '')}${m.org.handle ? ` <a href="https://instagram.com/${esc(String(m.org.handle).replace(/^@/, ''))}" rel="noopener">@${esc(String(m.org.handle).replace(/^@/, ''))}</a>` : ''}</dd>` : '')
+    + `<dt>Checked</dt><dd>${esc(trustOf(m))}<br><span class="mute">Checked by PetrolMeets before posting. Hosts can confirm it’s still on in the app on the day.</span></dd>`
+    + (m.org ? `<dt>Host</dt><dd>${esc(m.org.name || '')}${tick(m)}${m.org.handle ? ` <a href="https://instagram.com/${esc(String(m.org.handle).replace(/^@/, ''))}" rel="noopener">@${esc(String(m.org.handle).replace(/^@/, ''))}</a>` : ''}</dd>` : '')
     + `</dl>` + (L && !ended && n !== 'cancelled' ? `<div class="btns"><a class="btn" href="${esc(L.apple)}">Apple Maps</a><a class="btn" href="${esc(L.google)}">Google Maps</a><a class="btn" href="${esc(L.waze)}">Waze</a></div>` : '')
     + `<div class="btns"><a class="btn line" href="/?meet=${m.id}">See it on the map</a></div><p class="mute" style="font-size:13px;margin:0">Plans change. Latest details live on the host’s post. Don’t use your phone while driving.</p></div>`
     + `<h2>More meets around Austin</h2><ul class="list">${others.map(o => `<li><a class="card" href="/meets/${o.slug}/"><span class="k">${esc(fmt(o.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(time(o.starts_at))}</span><div class="t">${esc(o.title)}</div><span class="mute">${esc(o.area || '')}</span></a></li>`).join('')}</ul>`
     + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
 }
+
+// Trust line: who stands behind a listing (promoter / verified host / how many posts we matched).
+const trustOf = m => m.org && m.org.status === 'promoter' ? '★ PetrolMeets Promoter' : m.verified ? '✓ Verified host' : (m.sources || 0) > 1 ? `Matched across ${m.sources} posts` : 'From the host’s post';
+const tick = m => m.org && m.org.status === 'promoter' ? ' <span class="tick" title="PetrolMeets Promoter">★</span>' : m.verified ? ' <span class="tick" title="Verified host">✓</span>' : '';
 
 function meetsIndex(all, cfg) {
   const list = all.filter(inMetro), road = all.filter(m => !inMetro(m));
@@ -193,7 +198,7 @@ function meetsIndex(all, cfg) {
   const ld = { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: list.slice(0, 50).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/meets/' + m.slug + '/', name: m.title })) };
   return head({ title: 'Car meets in Austin this week | PetrolMeets', desc: `${list.length} car meets, cruises and car shows around Austin, Texas coming up. Cars & coffee, JDM, Euro, trucks and more.`, path: '/meets/', ld, on: 'meets' })
     + `<main class="w" style="padding-top:36px"><div class="k">Austin, TX · ${list.length} coming up</div><span class="script">Every car meet in</span><h1 class="mag" style="text-shadow:var(--hs-c)">AUSTIN</h1><div class="btns"><a class="btn" href="/#map">Open the map →</a></div><div class="dash"></div>`
-    + groups.map(g => `<h2>${esc(g.k)}</h2><ul class="list">${g.items.map(m => { const n = noticeOf(m); return `<li><a class="card" href="/meets/${m.slug}/"><span class="k">${esc(time(m.starts_at))} · ${esc(m.kind === 'drive' ? 'Drive' : m.kind === 'event' ? 'Event' : 'Meet')}${n ? ' · ' + esc(NOTICE[n]) : ''}</span><div class="t">${esc(m.title)}</div><span class="mute">${esc(m.area || '')}${m.scenes?.length ? ' · ' + esc(m.scenes.join(', ')) : ''}</span></a></li>`; }).join('')}</ul>`).join('')
+    + groups.map(g => `<h2>${esc(g.k)}</h2><ul class="list">${g.items.map(m => { const n = noticeOf(m); return `<li><a class="card" href="/meets/${m.slug}/"><span class="k">${esc(time(m.starts_at))} · ${esc(m.kind === 'drive' ? 'Drive' : m.kind === 'event' ? 'Event' : 'Meet')}${n ? ' · ' + esc(NOTICE[n]) : ''}</span><div class="t">${esc(m.title)}${tick(m)}</div><span class="mute">${esc(m.area || '')}${m.scenes?.length ? ' · ' + esc(m.scenes.join(', ')) : ''} · ${esc(trustOf(m))}</span></a></li>`; }).join('')}</ul>`).join('')
     + (list.length ? '' : '<p>No meets on the map right now. New ones go up every night.</p>')
     + (road.length ? `<h2>Road trips</h2><p class="mute" style="margin-top:-6px">Worth the drive: more than ${METRO_MI} miles from Austin.</p><ul class="list">${road.map(m => `<li><a class="card" href="/meets/${m.slug}/"><span class="k">${esc(fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(time(m.starts_at))} · ${Math.round(miles(m))} mi</span><div class="t">${esc(m.title)}</div><span class="mute">${esc(m.area || '')}</span></a></li>`).join('')}</ul>` : '')
     + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
