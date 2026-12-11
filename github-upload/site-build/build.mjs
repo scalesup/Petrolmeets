@@ -125,7 +125,7 @@ const head = ({ title, desc, path, image, ld, type = 'website', extra = '', on =
 ${A11Y_CSS}</style>${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}${extra}</head><body><a class="pm-skip" href="#main">Skip to content</a>
 <header class="hd"><div class="bar"><a class="logo" href="/"><img src="/assets/pm-emblem.png" alt=""><span class="p">Petrol</span><span class="m">MEETS</span></a><nav><a href="/meets/"${on === 'meets' ? ' class="on"' : ''}>Meets</a><a href="/news/"${on === 'mag' ? ' class="on"' : ''}>Magazine</a><a href="/#promoters">Promoters</a></nav></div></header>`;
 const NL_JS = `<script>document.addEventListener('submit',function(e){var f=e.target;if(!f.classList||!f.classList.contains('nl'))return;e.preventDefault();var i=f.querySelector('input'),m=f.querySelector('.nlm'),b=f.querySelector('button'),v=(i.value||'').trim();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v)){m.textContent='Add a valid email.';i.focus();return}b.disabled=true;m.textContent='One sec…';fetch('${SB}/functions/v1/newsletter',{method:'POST',headers:{'Content-Type':'application/json',apikey:'${KEY}'},body:JSON.stringify({action:'subscribe',email:v,source:'web-'+(location.pathname.split('/')[1]||'home')})}).then(function(r){return r.json()}).then(function(d){if(d&&d.ok){f.innerHTML='<p style=\\'margin:0;font-weight:700\\'>'+(d.already?'You’re already on the list. See you Thursday.':'Check your inbox and tap the link to confirm.')+'</p>'}else{b.disabled=false;m.textContent='Couldn’t sign you up just now. Try again.'}}).catch(function(){b.disabled=false;m.textContent='Couldn’t sign you up just now. Try again.'})});</script>`;
-const foot = (cfg) => `<footer class="ft"><div class="w"><img src="/assets/pm-emblem.png" alt=""><nav><a href="/meets/">All meets</a><a href="/#promoters">Promoters</a><a href="/news/">Magazine</a><a href="/sponsored/">Sponsored</a><a href="/advertise/">Advertise</a><a href="/rss.xml">RSS</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/guidelines/">Guidelines</a>${cfg.ios ? `<a href="${esc(cfg.ios)}">App Store</a>` : ''}${cfg.android ? `<a href="${esc(cfg.android)}">Google Play</a>` : ''}<a href="mailto:info@petrolmeets.com">info@petrolmeets.com</a></nav>${LOOK}<small>© ${new Date().getFullYear()} PetrolMeets · Austin, Texas</small></div></footer>${THEME_JS}${NL_JS}</body></html>`;
+const foot = (cfg) => `<footer class="ft"><div class="w"><img src="/assets/pm-emblem.png" alt=""><nav><a href="/meets/">All meets</a><a href="/#promoters">Promoters</a><a href="/news/">Magazine</a><a href="/sponsored/">Sponsored</a><a href="/advertise/">Advertise</a><a href="/rss.xml">RSS</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/guidelines/">Guidelines</a><a href="/accessibility/">Accessibility</a><a href="/legal/">All policies</a>${cfg.ios ? `<a href="${esc(cfg.ios)}">App Store</a>` : ''}${cfg.android ? `<a href="${esc(cfg.android)}">Google Play</a>` : ''}<a href="mailto:info@petrolmeets.com">info@petrolmeets.com</a></nav>${LOOK}<small>© ${new Date().getFullYear()} PetrolMeets · Austin, Texas</small></div></footer>${THEME_JS}${NL_JS}</body></html>`;
 const getApp = cfg => cfg.app_public && (cfg.ios || cfg.android)
   ? `<div class="card"><b style="font-size:19px">Get PetrolMeets on your phone</b><p class="mute" style="margin:6px 0 0">Drive mode, convoys with friends and check-ins live in the app.</p><div class="btns">${cfg.ios ? `<a class="btn" href="${esc(cfg.ios)}">App Store</a>` : ''}${cfg.android ? `<a class="btn" href="${esc(cfg.android)}">Google Play</a>` : ''}</div></div>`
   : `<div class="card"><span class="script" style="font-size:36px;margin:0 0 4px">The weekly</span><div style="font-weight:900;font-style:italic;font-stretch:118%;font-size:22px;line-height:1.1">THE WEEKEND’S MEETS, BEFORE THE WEEKEND.</div><p class="mute" style="margin:8px 0 0">Free. One email every Thursday. The app for iPhone and Android is coming soon.</p><form class="nl" novalidate><label for="nl-e" style="flex-basis:100%;font-weight:700">Your email</label><input id="nl-e" type="email" name="email" required autocomplete="email" placeholder="you@example.com"><button class="btn" type="submit">Get the weekly</button><p class="nlm mute" role="status" aria-live="polite"></p></form></div>`;
@@ -517,6 +517,95 @@ function buildHubs(upcoming, past, cfg) {
   return made;
 }
 
+
+// ---------- policy pages: accessibility, cookies, copyright, advertising, ratings, safety, and a legal hub ----------
+const POLICY_UPDATED = 'December 11, 2026';
+const MAILTO = (subj) => `<a href="mailto:info@petrolmeets.com?subject=${encodeURIComponent(subj)}">info@petrolmeets.com</a>`;
+const ADDR = 'PetrolMeets LLC, 4228 Rimrock Rose Ln, Georgetown, TX 78628';
+const POLICIES = [
+  { path: '/accessibility/', name: 'Accessibility statement', desc: 'How PetrolMeets works for people with disabilities, what we know isn’t perfect yet, and how to tell us about a problem.', body: () => `
+<p>We want everyone to be able to find a car meet on PetrolMeets, including people who use a screen reader, a keyboard, voice control, zoom or other assistive technology.</p>
+<h2>Our standard</h2>
+<p>We aim to meet the <a href="https://www.w3.org/TR/WCAG22/">Web Content Accessibility Guidelines (WCAG) 2.2, Level AA</a>, which includes WCAG 2.1 Level AA. That’s the standard most U.S. accessibility rules point to.</p>
+<h2>What we’ve done</h2>
+<ul><li>Text and buttons meet WCAG contrast levels in both the light and dark looks.</li><li>Every page works with a keyboard alone, has a “Skip to content” link and shows a clear outline on whatever has focus.</li><li>Pop-ups take focus when they open, keep it inside, close with Esc and hand focus back when they close.</li><li>Pages reflow on screens as narrow as 320 pixels and with text zoomed to 200%, with no sideways scrolling.</li><li>Links inside text are underlined, form fields have labels, and sign-up results are announced to screen readers.</li><li>Animations are short, never flash, and switch off if you turn on “reduce motion” on your device. The moving sponsor strip has a pause button.</li></ul>
+<h2>What isn’t perfect yet</h2>
+<ul><li><b>The map.</b> The interactive map can’t be fully used with a keyboard or a screen reader. Every meet on it is also in the <a href="/meets/">meets list</a> and on its own page with the date, time, address and directions, and those work with assistive technology.</li><li><b>Flyers and photos from organisers and members</b> may not have text descriptions. The key details from a flyer are written out on the meet page.</li><li><b>Other sites we link to,</b> such as Instagram, map apps and payment pages, are run by other companies and follow their own accessibility practices.</li></ul>
+<h2>How we check</h2>
+<p>We test with automated tools (axe-core) and by hand: keyboard-only use, zoom and reflow, text spacing, color contrast and reduced motion. Our last full review was on ${POLICY_UPDATED}. We check new features before they go live.</p>
+<h2>Tell us about a problem</h2>
+<p>If something on PetrolMeets is hard or impossible for you to use, email ${MAILTO('Accessibility')} with the page and what happened. We reply within 5 business days. If we can’t fix it right away, we’ll get you the information another way, for example by sending you a meet’s details by email.</p>
+<p>By mail: ${ADDR}.</p>` },
+  { path: '/cookies/', name: 'Cookies and local storage', desc: 'What PetrolMeets stores on your device, what other services see when you visit, and how to clear it.', body: () => `
+<p>PetrolMeets doesn’t use advertising cookies and doesn’t track you across other websites. We store a few small things on your device so the site works the way you set it.</p>
+<h2>What we store on your device</h2>
+<table class="tbl"><thead><tr><th>Name</th><th>What it does</th><th>How long</th></tr></thead><tbody>
+<tr><td>pm-theme</td><td>Remembers whether you chose the light or dark look.</td><td>Until you clear it</td></tr>
+<tr><td>pm-intro</td><td>Remembers that you’ve seen the homepage intro, so it doesn’t replay on every page.</td><td>Until you close the tab</td></tr>
+<tr><td>pm-vid</td><td>A random ID, not linked to your name or account, used to count visits and see which pages are used.</td><td>Until you clear it</td></tr>
+<tr><td>Sign-in session</td><td>Keeps you signed in, in the app only.</td><td>Until you sign out</td></tr>
+</tbody></table>
+<h2>Other services you connect to</h2>
+<ul><li><b>Cloudflare Turnstile</b> checks that a person, not a bot, is sending a form, and may set its own cookie.</li><li><b>Map tiles</b> come from OpenFreeMap and <b>fonts</b> from Google Fonts. Like any website, they see your IP address and browser when your device downloads them.</li><li><b>Stripe</b> runs checkout pages and sets its own cookies there.</li><li><b>Instagram, map apps and other sites</b> we link to set their own cookies once you open them.</li></ul>
+<h2>Your choices</h2>
+<p>You can clear or block these in your browser settings. The site still works; it just forgets your look and shows the intro again. For everything else about your data, see our <a href="/privacy/">Privacy Policy</a>.</p>` },
+  { path: '/copyright/', name: 'Copyright and takedown policy', desc: 'How to report content on PetrolMeets that uses your photos, flyers or other work without permission, and how to send a counter-notice.', body: () => `
+<p>We respect creators. Organisers, photographers and members should only post work they own or have permission to use. If you find your work on PetrolMeets without permission, tell us and we’ll take it down.</p>
+<h2>Quick removals</h2>
+<p>For a flyer, photo or listing of yours that you’d like removed, the fastest way is to email ${MAILTO('Remove my content')} with the link. You don’t need an account.</p>
+<h2>Formal copyright notices (DMCA)</h2>
+<p>Send a written notice to our designated agent that includes:</p>
+<ul><li>Your physical or electronic signature</li><li>The work you say is infringed</li><li>The material on PetrolMeets and its link</li><li>Your name, address, phone and email</li><li>A statement that you believe in good faith the use isn’t authorised by you, your agent or the law</li><li>A statement, under penalty of perjury, that your notice is accurate and that you own the copyright or are authorised to act for the owner</li></ul>
+<p><b>Designated copyright agent:</b> PetrolMeets LLC, Attn: Copyright Agent, 4228 Rimrock Rose Ln, Georgetown, TX 78628 · ${MAILTO('Copyright notice')}</p>
+<h2>What happens next</h2>
+<p>We remove or disable the material promptly and tell the person who posted it. If your content was removed and you believe that was a mistake, you can send a counter-notice as described in section 14 of our <a href="/terms/">Terms of Service</a>. Accounts that repeatedly infringe are closed.</p>
+<p>Sending a false notice or counter-notice can make you liable for damages, so please be sure before you send one.</p>` },
+  { path: '/advertising-policy/', name: 'Advertising and sponsored content policy', desc: 'How ads, sponsored meets and sponsored posts are labelled on PetrolMeets, what we accept and what we never run.', body: () => `
+<p>Ads and sponsors keep PetrolMeets free. Here is how we keep them honest.</p>
+<h2>Always labelled</h2>
+<p>Every paid placement says so: “Sponsored”, “Partner” or “Featured”. Sponsored magazine posts live under <a href="/sponsored/">Sponsored</a> and are labelled at the top. If we’re paid to feature a meet, a business or a product, we say so, as the FTC’s endorsement rules require.</p>
+<h2>No personal targeting</h2>
+<p>Ads aren’t targeted using your personal data or where you’ve been. They’re picked only by the area of the map on screen. Members under 18 don’t see ads. Advertisers get totals (views and taps), never your personal data.</p>
+<h2>Every sponsor is checked by hand</h2>
+<p>We review every sponsor before it runs. We don’t accept ads for:</p>
+<ul><li>Parts or services that remove or disable emissions equipment, or anything sold to break traffic, noise or vehicle-equipment laws (such as radar or laser jammers)</li><li>Street racing, street takeovers or other illegal driving</li><li>Tobacco, vaping, cannabis or THC products, or alcohol</li><li>Firearms, weapons or explosives</li><li>Gambling, adult content, or get-rich-quick and crypto schemes</li><li>Political or issue ads</li><li>Anything misleading, unsafe or unlawful</li></ul>
+<p>We may refuse or remove any ad. If we can’t run a paid placement, the sponsor gets a full refund. We don’t endorse advertisers, and your dealings with them are between you and them.</p>
+<h2>Questions or a complaint about an ad</h2>
+<p>Email ${MAILTO('Ad question')}. Want to sponsor PetrolMeets? See <a href="/advertise/">Advertise</a>.</p>` },
+  { path: '/ratings-policy/', name: 'PetrolScore ratings policy', desc: 'How PetrolScore ratings work, who can rate a meet, and how we keep ratings honest.', body: () => `
+<p>PetrolScore helps you decide if a meet is worth the drive. It only works if ratings are real.</p>
+<h2>Who can rate</h2>
+<ul><li>Only members who checked in at the meet, from 48 hours after it ends.</li><li>One rating per member per meet. Hosts can’t rate their own meets.</li></ul>
+<h2>How scores are shown</h2>
+<ul><li>A meet or host shows a PetrolScore once it has at least 10 ratings. Until then it shows “New”.</li><li>Only averages are shown. Nobody, including the host, can see who gave which score.</li><li>Hosts can reply once, publicly.</li></ul>
+<h2>Keeping it honest</h2>
+<ul><li>Hosts and sponsors can’t buy, edit, hide or remove ratings, and paying doesn’t change a score.</li><li>Members get the same Miles for rating whatever score they give. Rewards are never tied to a good score.</li><li>We never remove a rating because it’s negative. We remove one only if it breaks our <a href="/terms/">Terms</a> or <a href="/guidelines/">Community Guidelines</a>, for example if it’s fake, from someone who wasn’t there, or hateful.</li><li>Fake ratings, rating trades and multiple accounts lead to removal and can close the account.</li></ul>
+<h2>Report a rating or a reply</h2>
+<p>Email ${MAILTO('PetrolScore report')} with the meet’s link.</p>` },
+  { path: '/safety/', name: 'Safety and listings policy', desc: 'What PetrolMeets is and isn’t responsible for at meets, which events we never list, and how to report an unsafe or illegal event.', body: () => `
+<p>PetrolMeets is a map and directory of car meets. We don’t organise, run, staff, insure or police the events we list. The organiser and the venue are responsible for the event, and everyone who goes is responsible for how they drive and behave.</p>
+<h2>Events we never list</h2>
+<ul><li>Street takeovers, street racing or racing on public roads</li><li>Events that encourage burnouts, drifting or stunts on public roads or in lots that don’t allow it</li><li>Events held somewhere without the owner’s permission, when we know it</li><li>Anything that promotes violence, weapons, drugs, or drinking and driving</li></ul>
+<p>Listings found automatically are checked by software, and by a person when the software isn’t sure. If we learn a listing breaks these rules, we take it down.</p>
+<h2>Before you go</h2>
+<ul><li>Check the organiser’s own post: times, places and fees change.</li><li>Drive legally on the way there and back. Never race, do burnouts or show off on public roads or in the lot.</li><li>Follow the venue’s and organiser’s rules, and leave when asked.</li><li>Don’t use your phone while driving.</li></ul>
+<p>Going to an event is at your own risk. See sections 4, 5 and 16 of our <a href="/terms/">Terms of Service</a>.</p>
+<h2>Report a problem</h2>
+<p>If a meet is unsafe, illegal, cancelled or wrong, email ${MAILTO('Report a meet')} with the link, or use Report on the meet in the app. For an emergency, call 911.</p>` },
+];
+const POL_CSS = '<style>.pol h2{margin:34px 0 10px}.pol p,.pol li{max-width:70ch}.pol ul{padding-left:22px}.pol li{margin:6px 0}.tbl{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:16px}.tbl th,.tbl td{text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--rule)}.tbl th{font-weight:800}@media(max-width:600px){.tbl thead{display:none}.tbl tr{display:grid;padding:8px 0;border-bottom:1px solid var(--rule)}.tbl td{border:0;padding:2px 0}.tbl td:first-child{font-weight:800}}</style>';
+function policyPage(pol, cfg) {
+  const ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: pol.name, url: SITE + pol.path, description: pol.desc, dateModified: '2026-12-11', publisher: { '@id': SITE + '/#org' } };
+  return head({ title: pol.name + ' | PetrolMeets', desc: pol.desc, path: pol.path, ld, extra: POL_CSS })
+    + `<main id="main" tabindex="-1" class="w pol" style="padding-top:36px"><div class="k">Policies</div><h1>${esc(pol.name)}</h1><p class="mute">Last updated ${POLICY_UPDATED}</p>${pol.body()}<p class="mute" style="margin-top:36px"><a href="/legal/">All policies</a></p></main>` + foot(cfg);
+}
+function legalHub(cfg) {
+  const items = [['/terms/', 'Terms of Service', 'The agreement for using PetrolMeets: accounts, driving, convoys, billing, disputes.'], ['/privacy/', 'Privacy Policy', 'What we collect, why, who we share it with, and your rights, including under Texas law.'], ['/guidelines/', 'Community Guidelines', 'How to behave on PetrolMeets and at meets, and what gets removed.']]
+    .concat(POLICIES.map(p => [p.path, p.name, p.desc]));
+  return head({ title: 'Legal and policies | PetrolMeets', desc: 'Every PetrolMeets policy in one place: terms, privacy, community guidelines, accessibility, cookies, copyright, advertising, ratings and safety.', path: '/legal/', extra: POL_CSS })
+    + `<main id="main" tabindex="-1" class="w pol" style="padding-top:36px"><div class="k">PetrolMeets LLC</div><h1>Legal and policies</h1><ul class="list" style="margin-top:22px">${items.map(([u, n, d]) => `<li><a class="card" href="${u}"><div class="t">${esc(n)}</div><span class="mute">${esc(d)}</span></a></li>`).join('')}</ul><p style="margin-top:26px">Questions about any policy: ${MAILTO('Policy question')}. ${ADDR}.</p></main>` + foot(cfg);
+}
+
 // ---------- run ----------
 const [meetsRaw, postsRaw, cfgRaw, magRaw, pastRaw] = await Promise.all([rpc('web_meets_build'), rpc('web_posts_build'), rpc('web_config'), rpc('web_magazine_full'), rpc('web_meets_past', { p_days: 400 })]);
 const cfg = cfgRaw || {};
@@ -530,7 +619,7 @@ for (let i = 0; i < upcoming.length; i += 10) await Promise.all(upcoming.slice(i
 console.log(`meets ${meets.length} (upcoming ${upcoming.length}) · posts ${posts.length} · magazine issues ${(magRaw && magRaw.issues || []).length}`);
 
 const editorial = posts.filter(p => !p.sponsor), sponsoredPosts = posts.filter(p => p.sponsor);
-for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
+for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts', 'legal', 'accessibility', 'cookies', 'copyright', 'advertising-policy', 'ratings-policy', 'safety']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
 const hubs = buildHubs(upcoming, past, cfg);
 put('meets/index.html', meetsIndex(upcoming, cfg));
 for (const m of past) put('meets/' + m.slug + '/index.html', meetPage(m, upcoming.filter(o => inMetro(o) && o.status !== 'cancelled').slice(0, 6), cfg));
@@ -548,6 +637,8 @@ sponsoredPosts.forEach(p => put('news/' + p.slug + '/index.html', moved(postUrl(
 put('sponsored/index.html', sponsoredIndex(sponsoredPosts, cfg));
 put('llms.txt', llms(upcoming, posts, hubs));
 put('advertise/index.html', advertisePage(cfg));
+for (const pol of POLICIES) put(pol.path.slice(1) + 'index.html', policyPage(pol, cfg));
+put('legal/index.html', legalHub(cfg));
 put('news/preview/index.html', magPreview(cfg));
 const magIssues = (magRaw && magRaw.issues) || [], magPosts = {};
 posts.forEach(p => { magPosts[p.slug] = p; });
@@ -556,7 +647,7 @@ magIssues.forEach(is => put('news/' + is.slug + '/index.html', issuePage(is, mag
 put('rss.xml', rss('PetrolMeets Magazine', SITE + '/news/', 'Meet recaps, builds, guides and news from the Austin car scene.', posts.slice(0, 30).map(p => ({ title: (p.sponsor ? 'Sponsored: ' : '') + p.title, link: SITE + postUrl(p), date: p.published_at, desc: p.dek || '' })), SITE + '/rss.xml'));
 put('meets/rss.xml', rss('PetrolMeets: upcoming Austin car meets', SITE + '/meets/', 'Car meets, cruises and shows around Austin.', upcoming.slice(0, 60).map(m => ({ title: (noticeOf(m) ? NOTICE[noticeOf(m)] + ': ' : '') + m.title + ' · ' + fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }), link: SITE + '/meets/' + m.slug + '/', date: m.updated_at || m.starts_at, desc: meetDesc(m) })), SITE + '/meets/rss.xml'));
 
-const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'daily', '0.8'], ['/advertise/', 'weekly', '0.5'], ['/terms/', 'monthly', '0.2'], ['/privacy/', 'monthly', '0.2'], ['/guidelines/', 'monthly', '0.2']].concat(sponsoredPosts.length ? [['/sponsored/', 'weekly', '0.4']] : [])
+const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'daily', '0.8'], ['/advertise/', 'weekly', '0.5'], ['/terms/', 'monthly', '0.2'], ['/privacy/', 'monthly', '0.2'], ['/guidelines/', 'monthly', '0.2'], ['/legal/', 'monthly', '0.2'], ['/accessibility/', 'monthly', '0.3'], ['/cookies/', 'monthly', '0.2'], ['/copyright/', 'monthly', '0.2'], ['/advertising-policy/', 'monthly', '0.2'], ['/ratings-policy/', 'monthly', '0.2'], ['/safety/', 'monthly', '0.3']].concat(sponsoredPosts.length ? [['/sponsored/', 'weekly', '0.4']] : [])
   .map(([u, f, p]) => `<url><loc>${SITE}${u}</loc><changefreq>${f}</changefreq><priority>${p}</priority></url>`)
   .concat(hubs.filter(h => h.index).map(h => `<url><loc>${SITE}${h.path}</loc><changefreq>daily</changefreq><priority>${h.path.startsWith('/hosts/') ? '0.5' : '0.8'}</priority></url>`))
   .concat(upcoming.map(m => `<url><loc>${SITE}/meets/${m.slug}/</loc><lastmod>${iso(m.updated_at || m.starts_at)}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>`))
