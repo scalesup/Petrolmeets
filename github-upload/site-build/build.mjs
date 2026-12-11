@@ -180,6 +180,7 @@ function meetPage(m, others, cfg) {
     + `<dt>Where</dt><dd>${m.private ? `${esc(m.area || 'Austin area')}<br><span class="mute">Private meet: the host shares the spot with approved guests.</span>` : (m.venue && m.venue !== m.address ? `<b>${esc(m.venue)}</b>${m.address ? '<br>' + esc(m.address) : ''}` : `<b>${esc(m.address || m.venue || '')}</b>`)}</dd>`
     + (m.scenes?.length ? `<dt>Scene</dt><dd>${esc(m.scenes.join(' · '))}</dd>` : '')
     + (m.entry ? `<dt>Entry</dt><dd>${esc(m.entry)}</dd>` : '')
+    + (kbOf(m) ? `<dt>Good to know</dt><dd><b>${esc(kbOf(m))}</b><br><span class="mute">From the host and drivers who went. Low-clearance spots come from drivers’ road reports.</span></dd>` : '')
     + (psOf(m) ? `<dt>Rated</dt><dd><b>${esc(psOf(m))}</b><br><span class="mute">Only drivers who checked in at the meet can rate it.</span></dd>` : '')
     + `<dt>Checked</dt><dd>${esc(trustOf(m))}<br><span class="mute">Checked by PetrolMeets before posting. Hosts can confirm it’s still on in the app on the day.</span></dd>`
     + (m.org ? `<dt>Host</dt><dd>${esc(m.org.name || '')}${tick(m)}${m.org.handle ? ` <a href="https://instagram.com/${esc(String(m.org.handle).replace(/^@/, ''))}" rel="noopener">@${esc(String(m.org.handle).replace(/^@/, ''))}</a>` : ''}</dd>` : '')
@@ -191,6 +192,8 @@ function meetPage(m, others, cfg) {
 
 // Trust line: who stands behind a listing (promoter / verified host / how many posts we matched).
 const trustOf = m => m.org && m.org.status === 'promoter' ? '★ PetrolMeets Promoter' : m.verified ? '✓ Verified host' : (m.sources || 0) > 1 ? `Matched across ${m.sources} posts` : 'From the host’s post';
+// Know-before-you-go tags (host tags, tags 2+ drivers agree on, and low-clearance spots marked on the road nearby).
+const kbOf = m => (Array.isArray(m.tags) ? m.tags : []).filter(t => t && t.label).map(t => t.label + (t.host ? ' (host)' : t.auto && t.key === 'lowclear' ? ' (marked nearby)' : '')).join(' · ');
 const psOf = m => m.score && m.score.score != null ? `PetrolScore ${m.score.score} · ${m.score.again}% would go again (${m.score.n} ratings)` : m.host_score != null ? `Host PetrolScore ${m.host_score} (${m.host_ratings} ratings)` : '';
 const tick = m => m.org && m.org.status === 'promoter' ? ' <span class="tick" title="PetrolMeets Promoter">★</span>' : m.verified ? ' <span class="tick" title="Verified host">✓</span>' : '';
 
@@ -418,6 +421,8 @@ const meets = (meetsRaw || []).filter(m => m && m.slug);
 const posts = (postsRaw || []).filter(p => p && p.slug);
 const now = Date.now();
 const upcoming = meets.filter(m => new Date(m.ends_at || new Date(m.starts_at).getTime() + 4 * 36e5).getTime() > now);
+// Tags for upcoming meets (10 at a time; a failure just leaves the row off).
+for (let i = 0; i < upcoming.length; i += 10) await Promise.all(upcoming.slice(i, i + 10).map(async m => { const t = await rpc('web_meet_tags', { p_meet: m.id }); if (Array.isArray(t)) m.tags = t; }));
 console.log(`meets ${meets.length} (upcoming ${upcoming.length}) · posts ${posts.length} · magazine issues ${(magRaw && magRaw.issues || []).length}`);
 
 const editorial = posts.filter(p => !p.sponsor), sponsoredPosts = posts.filter(p => p.sponsor);
