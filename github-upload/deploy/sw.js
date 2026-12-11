@@ -1,6 +1,6 @@
 // PetrolMeets service worker: makes the app installable, opens offline with the last copy, and shows meet reminders.
 // Nov 2026: the app lives at /app/; / is the public website. Push links that still say /?meet=… open in /app/.
-const CACHE = 'pm-v13';   // v8 (Dec 10): pages now load shared files from /_b/, drop the old self-unpacking copies
+const CACHE = 'pm-v14';   // v8 (Dec 10): pages now load shared files from /_b/, drop the old self-unpacking copies
 const SHELL = ['/app/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
