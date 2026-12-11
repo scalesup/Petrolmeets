@@ -158,7 +158,7 @@ function md(src, sponsored) {
 
 const meetDesc = m => {
   const n = noticeOf(m);
-  return (n ? NOTICE[n] + ': ' : '') + `${m.title} — ${m.kind === 'drive' ? 'a car cruise' : m.kind === 'event' ? 'a car event' : 'a car meet'} on ${day(m.starts_at)} at ${time(m.starts_at)} in ${m.area || 'Austin'}${m.scenes?.length ? ' · ' + m.scenes.join(', ') : ''}. Free on PetrolMeets.`;
+  return (n ? NOTICE[n] + ': ' : '') + `${m.title} — ${m.kind === 'drive' ? 'a car cruise' : m.kind === 'event' ? 'a car event' : 'a car meet'} on ${day(m.starts_at)} at ${time(m.starts_at)} in ${m.area || 'Austin'}${m.scenes?.length ? ' · ' + m.scenes.join(', ') : ''}. Time, place and host on PetrolMeets.`;
 };
 const appLinks = m => ({ apple: `https://maps.apple.com/?daddr=${m.lat},${m.lng}&q=${encodeURIComponent(m.venue || m.title)}&dirflg=d`, google: `https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}&travelmode=driving`, waze: `https://waze.com/ul?ll=${m.lat},${m.lng}&navigate=yes` });
 
@@ -172,7 +172,7 @@ function meetPage(m, others, cfg) {
       ...(m.private ? {} : { geo: { '@type': 'GeoCoordinates', latitude: m.lat, longitude: m.lng } }) },
     ...(m.org ? { organizer: { '@type': 'Organization', name: m.org.name || '@' + m.org.handle, ...(/^@?[A-Za-z0-9._]{2,30}$/.test(String(m.org.handle || '')) ? { url: 'https://www.instagram.com/' + String(m.org.handle).replace(/^@/, '') + '/' } : {}) } } : {}),
     ...(free !== null ? { isAccessibleForFree: free } : {}),
-    ...(offerOf(m) ? { offers: offerOf(m) } : {}) };
+    ...(offerOf(m) && !ended && n !== 'cancelled' ? { offers: offerOf(m) } : {}) };   // no 'InStock' offer on a meet that's over or cancelled
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Meets', item: SITE + '/meets/' }, { '@type': 'ListItem', position: 2, name: m.title, item: SITE + path }] };
   const L = !m.private && Number.isFinite(+m.lat) ? appLinks(m) : null;
   const kindLabel = m.kind === 'drive' ? 'Drive / cruise' : m.kind === 'event' ? 'Event' : 'Car meet';
@@ -186,7 +186,7 @@ function meetPage(m, others, cfg) {
     + (m.entry ? `<dt>Entry</dt><dd>${esc(m.entry)}</dd>` : '')
     + (kbOf(m) ? `<dt>Good to know</dt><dd><b>${esc(kbOf(m))}</b><br><span class="mute">From the host and drivers who went. Low-clearance spots come from drivers’ road reports.</span></dd>` : '')
     + (psOf(m) ? `<dt>Rated</dt><dd><b>${esc(psOf(m))}</b><br><span class="mute">Only drivers who checked in at the meet can rate it.</span></dd>` : '')
-    + `<dt>Checked</dt><dd>${esc(trustOf(m))}<br><span class="mute">Checked by PetrolMeets before posting. Hosts can confirm it’s still on in the app on the day.</span></dd>`
+    + `<dt>Source</dt><dd>${esc(trustOf(m))}<br><span class="mute">Details can change. Check the host’s post before you go.</span></dd>`
     + (m.org ? `<dt>Host</dt><dd>${HUB.host[hostKey(m)] ? `<a href="${HUB.host[hostKey(m)]}">${esc(m.org.name || '')}</a>` : esc(m.org.name || '')}${tick(m)}${m.org.handle ? ` <a href="https://instagram.com/${esc(String(m.org.handle).replace(/^@/, ''))}" rel="noopener">@${esc(String(m.org.handle).replace(/^@/, ''))}</a>` : ''}</dd>` : '')
     + `</dl>` + (L && !ended && n !== 'cancelled' ? `<div class="btns"><a class="btn" href="${esc(L.apple)}">Apple Maps</a><a class="btn" href="${esc(L.google)}">Google Maps</a><a class="btn" href="${esc(L.waze)}">Waze</a></div>` : '')
     + `<div class="btns"><a class="btn line" href="/?meet=${m.id}">See it on the map</a></div><p class="mute" style="font-size:15px;margin:0">Plans change. Latest details live on the host’s post. Don’t use your phone while driving.</p></div>`
@@ -324,7 +324,7 @@ function sponsoredIndex(list, cfg) {
   return head({ title: 'Sponsored posts | PetrolMeets', desc: 'Every sponsored post on PetrolMeets: Austin car shops, detailers and businesses, written with PetrolMeets and clearly labelled.', path: '/sponsored/', ld, on: 'mag', ...(list.length ? {} : { extra: '<meta name="robots" content="noindex">' }) })
     + `<main id="main" tabindex="-1" class="w" style="padding-top:36px"><div class="k">Paid partnerships</div><h1>Sponsored posts</h1><p class="dek">Austin car businesses we’ve written about with them. Every one is paid for and labelled sponsored.</p><div class="dash"></div>`
     + (list.length ? `<div class="grid">${list.map(p => tile(p)).join('')}</div>` : `<p class="mute" style="margin-top:24px">No sponsored posts yet.</p>`)
-    + `<div class="card" style="margin-top:32px"><b style="font-size:19px">Want your shop here?</b><p class="mute" style="margin:6px 0 0">A sponsored post gets its own page that stays up for good, plus a highlight in the Magazine.</p><div class="btns"><a class="btn red" href="/advertise/?package=post">Sponsor a post →</a><a class="btn ghost" href="mailto:info@petrolmeets.com?subject=Sponsored%20post%20on%20PetrolMeets">Ask a question</a></div></div>`
+    + `<div class="card" style="margin-top:32px"><b style="font-size:19px">Want your shop here?</b><p class="mute" style="margin:6px 0 0">A sponsored post gets its own page that stays up for good, plus a highlight in the Magazine.</p><div style="display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0"><a class="btn" style="padding:0 22px" href="/advertise/?package=post#order">Request a sponsored post →</a><a class="btn line" style="padding:0 22px" href="mailto:info@petrolmeets.com?subject=Sponsored%20post%20on%20PetrolMeets">Email us</a></div></div>`
     + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
 }
 const moved = to => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="${SITE}${to}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${to}"></head><body><a href="${to}">This post moved here.</a></body></html>`;
@@ -336,7 +336,7 @@ function llms(upcoming, posts, hubs = []) {
 
 > PetrolMeets lists every car meet, cars & coffee, cruise and car show in Austin, Texas and Central Texas on one map. Free to use. Website: ${SITE}. Contact: info@petrolmeets.com.
 
-PetrolMeets is based in Austin, Texas. Meets are checked before they go on the map: by our software first, and by a person whenever the software isn't sure. Each meet has its own page with the date, time, place and host. There is a free weekly email every Thursday and a monthly online magazine about the Austin car scene.
+PetrolMeets is based in Austin, Texas. Meets come from hosts' own posts and from submissions, and each meet page says where its details came from. Each meet has its own page with the date, time, place and host. There is a free weekly email every Thursday and a monthly online magazine about the Austin car scene.
 
 ## Main pages
 - [Car meets in Austin this week](${SITE}/meets/): every upcoming meet, by day
@@ -390,6 +390,7 @@ const ADV_CSS = `<style>
 .f .btn{border:0;cursor:pointer;font-family:inherit;justify-self:start;height:54px;padding:0 24px;font-size:16px}.f .btn:disabled{opacity:.5;cursor:default}
 #f-err{color:var(--hot);font-weight:600}
 </style>`;
+const ADS_PRICED = false; // Dec 11: hide all prices on /advertise/ for now; flip to true to show prices and open Stripe checkout again
 function advertisePage(cfg) {
   const PK = [['ticker', 'Site ticker', '/week', 9900, 'Your name, a short pitch and a link scrolling across the top of every page of petrolmeets.com.'],
     ['newsletter', 'Weekly email', '/issue', 14900, 'The sponsor slot in the Thursday email: this weekend’s meets, sent to every subscriber.'],
@@ -406,15 +407,15 @@ function advertisePage(cfg) {
     + `<div data-pv="newsletter" hidden><div class="pv-mail"><span class="l">THIS WEEK’S SPONSOR</span><span style="font-size:16px;line-height:1.5"><b data-v="name">Your shop</b> · <span data-v="pitch">your pitch</span></span><a>Learn more →</a></div><p class="pv-note">Near the top of the Thursday email, above the week’s meets.</p></div>`
     + `<div data-pv="post" hidden><div class="card pv-post"><span><span class="spon">SPONSORED</span></span><span class="k" data-v="nameup">YOUR SHOP</span><span style="font-size:21px;font-weight:800;line-height:1.25" data-v="pitch">your pitch</span><a href="/sponsored/" style="font-weight:700">Read the full sponsored post →</a></div><p class="pv-note">A highlight inside a Magazine story opens your own sponsored post page at petrolmeets.com/sponsored/. Featured in one weekly email. Stays up for good.</p></div>`
     + `<div data-pv="magazine" hidden><div class="pv-mag"><span class="tag">SPONSORED</span><span class="ini" data-v="ini">YS</span><span class="nm" data-v="name">Your shop</span><span style="font-size:14px;font-weight:700;line-height:1.35" data-v="pitch">your pitch</span><span class="go">VISIT →</span></div><p class="pv-note">A highlight box on the pages of the PetrolMeets Magazine, every weekly spread, for as long as you run.</p></div></section>`
-    + `<section><h2>Your sponsorship</h2><form id="adv-form" class="card f" novalidate>`
+    + `<section id="order"><h2>Your sponsorship</h2><form id="adv-form" class="card f" novalidate>`
     + `<label><span>Business name</span><input id="f-adv" maxlength="60" required autocomplete="organization" placeholder="Hill Country Detail Co."></label>`
-    + `<label><span>Your pitch<small id="f-headn">0 / 60</small></span><input id="f-head" maxlength="60" minlength="4" required placeholder="Ceramic coating from $499 for meet regulars"></label>`
-    + `<div class="two"><label><span>Website or Instagram link</span><input id="f-link" required inputmode="url" autocomplete="url" placeholder="yourshop.com"></label><label><span>Your email (receipt + go-live note)</span><input id="f-email" type="email" required autocomplete="email" placeholder="you@yourshop.com"></label></div>`
+    + `<label><span>Your pitch<small id="f-headn">0 / 60</small></span><input id="f-head" maxlength="60" minlength="4" required placeholder="Ceramic coating for meet regulars"></label>`
+    + `<div class="two"><label><span>Website or Instagram link</span><input id="f-link" required inputmode="url" autocomplete="url" placeholder="yourshop.com"></label><label><span>Your email</span><input id="f-email" type="email" required autocomplete="email" placeholder="you@yourshop.com"></label></div>`
     + `<div id="f-weeks" style="display:grid;gap:8px"><span id="f-weeks-l" style="font-size:16px;font-weight:600">How many weeks</span><div class="wks" role="radiogroup" aria-labelledby="f-weeks-l">${[1, 2, 3, 4].map(w => `<button type="button" class="wk" role="radio" data-w="${w}" aria-checked="${w === 1}">${w} WEEK${w > 1 ? 'S' : ''}</button>`).join('')}</div></div>`
-    + `<ul id="f-terms"></ul><div class="tot"><b id="f-total">$99 · 1 week</b><span class="pn" id="f-sold" hidden></span></div>`
-    + `<button type="submit" class="btn red" id="f-go">Sponsor for $99 →</button><div id="f-err" role="alert" hidden></div>`
-    + `<p class="mute" style="font-size:15px;margin:0">Payment by card through Stripe. Want a bigger package, a meet sponsorship or a map pin? Email <a href="mailto:info@petrolmeets.com?subject=Sponsoring%20PetrolMeets">info@petrolmeets.com</a>. See <a href="/sponsored/">sponsored posts</a> we’ve run.</p></form></section></main>`
-    + `<script>window.PM_SB='${SB}';window.PM_KEY='${KEY}';</script><script>${readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'advertise.client.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`
+    + `<ul id="f-terms"></ul><div class="tot"${ADS_PRICED ? '' : ' hidden'}><b id="f-total"></b><span class="pn" id="f-sold" hidden></span></div>`
+    + `<button type="submit" class="btn red" id="f-go">${ADS_PRICED ? 'Sponsor →' : 'Request this spot →'}</button><div id="f-err" role="alert" hidden></div>`
+    + `<p class="mute" style="font-size:15px;margin:0">${ADS_PRICED ? 'Payment by card through Stripe.' : 'This sends us your request by email. We’ll reply with pricing and open dates, usually within one business day. Nothing is charged.'} Want a bigger package, a meet sponsorship or a map pin? Email <a href="mailto:info@petrolmeets.com?subject=Sponsoring%20PetrolMeets">info@petrolmeets.com</a>. See <a href="/sponsored/">sponsored posts</a> we’ve run.</p></form></section></main>`
+    + `<script>window.PM_SB='${SB}';window.PM_KEY='${KEY}';window.PM_PRICED=${ADS_PRICED};</script><script>${readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'advertise.client.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`
     + foot(cfg);
 }
 
@@ -462,7 +463,7 @@ function faqFor(place, list, up) {
   if (f.free + f.priced) out.push([`Are ${place} free?`, `${f.free} of the ${f.free + f.priced} with a listed price are free to attend. Shows that charge to display a car list the price on the meet page.`]);
   if (f.venues.length) out.push([`Where do ${place} happen?`, `Regular spots include ${f.venues.join(', ')}. Each meet page has the address and directions.`]);
   if (f.hosts.length) out.push([`Who hosts ${place}?`, `${f.hosts.slice(0, 5).join(', ')}${f.hosts.length > 5 ? ` and ${f.hosts.length - 5} more` : ''}. Hosts can claim their page to post and update meets.`]);
-  out.push(['How do I add a meet that’s missing?', 'Send it with the Submit a meet form on petrolmeets.com. Every meet is checked before it goes on the map.']);
+  out.push(['How do I add a meet that’s missing?', 'Send it with the Submit a meet form on petrolmeets.com. We add it once we can match it to the host’s own post.']);
   return out;
 }
 function buildHubs(upcoming, past, cfg) {
@@ -484,12 +485,12 @@ function buildHubs(upcoming, past, cfg) {
   const split = l => [l.filter(m => !m.past && new Date(endOf(m)) > now).sort(byTime), l.filter(m => m.past || new Date(endOf(m)) <= now).sort((a, b) => -byTime(a, b))];
   const emit = (path, o) => { put(path.slice(1) + 'index.html', hubPage({ ...o, path, cfg, links: browse().filter(([u]) => u !== path) })); made.push({ path, upcoming: o.up.length, index: o.index !== false }); };
   lists.forEach(x => { const [u, p] = split(x.list), upl = up(u);
-    if (x.kind === 'area') emit(HUB.area[x.key], { title: `Car meets in ${x.name}, TX | PetrolMeets`, desc: `${plural(upl.length, 'car meet')} coming up in and around ${x.name}, Texas: cars and coffee, cruises and car shows, checked before they go on the map.`, kicker: `${x.name}, TX · ${upl.length} coming up`, script: 'Car meets in', h1: x.name.toUpperCase(), intro: `Every car meet, cruise and car show in ${x.name} that PetrolMeets knows about, upcoming and recent. ${hubFacts(x.list).day ? `Most happen on ${hubFacts(x.list).day}s.` : ''} Austin is a short drive away, so check the full Austin list too.`, up: upl, past: p, faq: faqFor(`car meets in ${x.name}`, x.list, upl), crumb: x.name, index: upl.length > 0 });
-    else emit(HUB.scene[x.key], { title: `${x.name} meets in Austin, TX | PetrolMeets`, desc: `${plural(upl.length, x.name + ' meet')} coming up around Austin, Texas, plus recent ones. Times, places and hosts, checked before they go on the map.`, kicker: `Austin, TX · ${x.name} · ${upl.length} coming up`, script: x.name + ' meets in', h1: 'AUSTIN', intro: `Car meets around Austin where ${x.name} builds are the focus, or listed by the host as part of the scene. Most meets welcome every car; these are the ones that call out ${x.name}.`, up: upl, past: p, faq: faqFor(`${x.name} meets around Austin`, x.list, upl), crumb: x.name + ' meets', index: upl.length > 0 });
+    if (x.kind === 'area') emit(HUB.area[x.key], { title: `Car meets in ${x.name}, TX | PetrolMeets`, desc: `${plural(upl.length, 'car meet')} coming up in and around ${x.name}, Texas: cars and coffee, cruises and car shows, with times, places and hosts.`, kicker: `${x.name}, TX · ${upl.length} coming up`, script: 'Car meets in', h1: x.name.toUpperCase(), intro: `Every car meet, cruise and car show in ${x.name} that PetrolMeets knows about, upcoming and recent. ${hubFacts(x.list).day ? `Most happen on ${hubFacts(x.list).day}s.` : ''} Austin is a short drive away, so check the full Austin list too.`, up: upl, past: p, faq: faqFor(`car meets in ${x.name}`, x.list, upl), crumb: x.name, index: upl.length > 0 });
+    else emit(HUB.scene[x.key], { title: `${x.name} meets in Austin, TX | PetrolMeets`, desc: `${plural(upl.length, x.name + ' meet')} coming up around Austin, Texas, plus recent ones. Times, places and hosts.`, kicker: `Austin, TX · ${x.name} · ${upl.length} coming up`, script: x.name + ' meets in', h1: 'AUSTIN', intro: `Car meets around Austin where ${x.name} builds are the focus, or listed by the host as part of the scene. Most meets welcome every car; these are the ones that call out ${x.name}.`, up: upl, past: p, faq: faqFor(`${x.name} meets around Austin`, x.list, upl), crumb: x.name + ' meets', index: upl.length > 0 });
   });
   // Cars and coffee + this weekend (always built)
   { const l = all.filter(m => inMetro(m) && isCoffee(m)), [u, p] = split(l), upl = up(u);
-    emit('/car-meets/cars-and-coffee/', { title: 'Cars and coffee in Austin, TX | PetrolMeets', desc: `${plural(upl.length, 'cars and coffee')} coming up around Austin, Texas, with times, places and hosts. Checked before they go on the map.`, kicker: `Austin, TX · ${upl.length} coming up`, script: 'Cars and coffee in', h1: 'AUSTIN', intro: 'Morning meets around Austin: coffee, a parking lot and every kind of car. Upcoming and recent cars and coffee meets, from the big monthly shows to small neighborhood ones.', up: upl, past: p, faq: faqFor('cars and coffee meets around Austin', l, upl), crumb: 'Cars and coffee' }); }
+    emit('/car-meets/cars-and-coffee/', { title: 'Cars and coffee in Austin, TX | PetrolMeets', desc: `${plural(upl.length, 'cars and coffee')} coming up around Austin, Texas, with times, places and hosts.`, kicker: `Austin, TX · ${upl.length} coming up`, script: 'Cars and coffee in', h1: 'AUSTIN', intro: 'Morning meets around Austin: coffee, a parking lot and every kind of car. Upcoming and recent cars and coffee meets, from the big monthly shows to small neighborhood ones.', up: upl, past: p, faq: faqFor('cars and coffee meets around Austin', l, upl), crumb: 'Cars and coffee' }); }
   { const ymdKey = d => fmt(d, { year: 'numeric', month: '2-digit', day: '2-digit' }), want = new Set();
     for (let i = 0; i < 7; i++) { const d = new Date(now + i * 864e5), w = fmt(d, { weekday: 'short' }); if (['Fri', 'Sat', 'Sun'].includes(w)) want.add(ymdKey(d)); if (w === 'Sun') break; }
     const l = up(upcoming).filter(m => inMetro(m) && want.has(ymdKey(m.starts_at))).sort(byTime);
@@ -633,7 +634,11 @@ put('meets/missing/index.html', head({ title: 'Meet | PetrolMeets', desc: 'Car m
 put('news/index.html', newsIndex(editorial, cfg, magRaw, upcoming.filter(m => !m.private && m.status !== 'cancelled').slice(0, 10)));
 all = posts; upcomingAll = upcoming;
 posts.forEach(p => put(postUrl(p).slice(1) + 'index.html', postPage(p, editorial.filter(x => x.slug !== p.slug).slice(0, 4), cfg)));
-sponsoredPosts.forEach(p => put('news/' + p.slug + '/index.html', moved(postUrl(p))));
+// Sponsored posts used to live under /news/. Real 301s instead of meta-refresh pages (those read as soft 404s to Google).
+{ const rp = join(ROOT, '_redirects'), MARK = '# --- sponsored posts moved from /news/ (written by build.mjs) ---';
+  const base = (existsSync(rp) ? readFileSync(rp, 'utf8') : '').split(MARK)[0].replace(/\s+$/, '');
+  const rules = sponsoredPosts.map(p => `/news/${p.slug}/   /sponsored/${p.slug}/   301!\n/news/${p.slug}   /sponsored/${p.slug}/   301!`).join('\n');
+  writeFileSync(rp, base + '\n\n' + MARK + '\n' + rules + '\n'); }
 put('sponsored/index.html', sponsoredIndex(sponsoredPosts, cfg));
 put('llms.txt', llms(upcoming, posts, hubs));
 put('advertise/index.html', advertisePage(cfg));

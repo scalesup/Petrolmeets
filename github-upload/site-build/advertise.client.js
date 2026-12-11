@@ -4,6 +4,7 @@
   var SB = window.PM_SB, K = window.PM_KEY, TZ = 'America/Chicago';
   var DEF = { ticker: 9900, newsletter: 14900, post: 24900, magazine: 12900 };
   var S = { st: null, pkg: 'ticker', weeks: 1, busy: false };
+  var PRICED = window.PM_PRICED === true;   // Dec 11: prices hidden; the form sends a request by email instead of opening checkout
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var H = { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json' };
   var n = function (v) { return v == null ? '—' : Number(v).toLocaleString('en-US'); };
@@ -53,9 +54,10 @@
     $('#f-weeks-l').textContent = S.pkg === 'newsletter' ? 'How many weekly emails' : 'How many weeks';
     $$('.wk').forEach(function (b) { var w = +b.getAttribute('data-w'); b.setAttribute('aria-checked', String(S.weeks === w)); b.textContent = w + ' ' + (w === 1 ? unit[0] : unit[1]).toUpperCase(); });
     $('#f-terms').innerHTML = '';
-    TERMS[S.pkg](wks).concat(['We check every sponsor by hand. Car-related and local businesses only. No alcohol, vape, gambling, weapons or anything that encourages street racing. If we can’t run it, you get a full refund.'])
+    TERMS[S.pkg](wks).concat(['We check every sponsor by hand. Car-related and local businesses only. No alcohol, vape, gambling, weapons or anything that encourages street racing.' + (PRICED ? ' If we can’t run it, you get a full refund.' : '')])
       .forEach(function (t) { var li = document.createElement('li'); li.textContent = t; $('#f-terms').appendChild(li); });
     var tot = P[S.pkg] * wks;
+    if (!PRICED) { $('#f-go').disabled = false; $('#f-go').textContent = 'Request this spot →'; return; }
     $('#f-total').textContent = money(tot) + (S.pkg === 'post' ? '' : ' · ' + wks + ' ' + (wks === 1 ? unit[0] : unit[1]));
     var sold = $('#f-sold'); sold.hidden = !st.sold; sold.textContent = st.sold ? n(st.sold) + ' SOLD' : '';
     var btn = $('#f-go'); btn.disabled = S.busy || full();
@@ -80,6 +82,11 @@
     e.preventDefault(); if (S.busy) return;
     if (full()) return err('Every ticker spot is taken right now. Email info@petrolmeets.com and we’ll hold the next one for you.');
     var f = e.target; if (!f.reportValidity()) return;
+    if (!PRICED) {
+      var NM = { ticker: 'Site ticker', newsletter: 'Weekly email', post: 'Sponsored post', magazine: 'Magazine Highlight' }, wk = S.pkg === 'post' ? '' : '\nWeeks: ' + S.weeks;
+      location.href = 'mailto:info@petrolmeets.com?subject=' + encodeURIComponent('Sponsor request: ' + NM[S.pkg]) + '&body=' + encodeURIComponent('Spot: ' + NM[S.pkg] + wk + '\nBusiness: ' + val('f-adv') + '\nPitch: ' + val('f-head') + '\nLink: ' + val('f-link') + '\nMy email: ' + val('f-email') + '\n');
+      banner(true, 'Your email app should open with your request filled in. Send it and we’ll reply with pricing and dates, usually within one business day.'); try { $('#adv-banner').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) {} return;
+    }
     S.busy = true; err(''); render();
     var fail = function (m) { S.busy = false; render(); err(m || 'Checkout isn’t open yet. Email info@petrolmeets.com and we’ll set you up by hand.'); };
     fetch(SB + '/functions/v1/sponsor-checkout', { method: 'POST', headers: H, body: JSON.stringify({ action: 'start', package: S.pkg, weeks: S.pkg === 'post' ? 1 : S.weeks, advertiser: val('f-adv'), headline: val('f-head'), link: val('f-link'), email: val('f-email') }) })
