@@ -178,15 +178,16 @@ function meetPage(m, others, cfg) {
     + (ended ? `<div class="notice"><b>This meet has ended</b><div style="margin-top:4px">See what’s on next below.</div></div>` : '')
     + `<div class="card"><dl class="row"><dt>When</dt><dd><b>${esc(day(m.starts_at))}</b><br>${esc(time(m.starts_at))}${m.ends_at ? ' – ' + esc(time(m.ends_at)) : ''} Central</dd>`
     + `<dt>Where</dt><dd>${m.private ? `${esc(m.area || 'Austin area')}<br><span class="mute">Private meet: the host shares the spot with approved guests.</span>` : (m.venue && m.venue !== m.address ? `<b>${esc(m.venue)}</b>${m.address ? '<br>' + esc(m.address) : ''}` : `<b>${esc(m.address || m.venue || '')}</b>`)}</dd>`
-    + (m.scenes?.length ? `<dt>Scene</dt><dd>${esc(m.scenes.join(' · '))}</dd>` : '')
+    + (m.scenes?.length ? `<dt>Scene</dt><dd>${(m.scenes || []).map(x => { const h = HUB.scene[String(x).toLowerCase()]; return h ? `<a href="${h}">${esc(x)}</a>` : esc(x); }).join(' · ')}</dd>` : '')
     + (m.entry ? `<dt>Entry</dt><dd>${esc(m.entry)}</dd>` : '')
     + (kbOf(m) ? `<dt>Good to know</dt><dd><b>${esc(kbOf(m))}</b><br><span class="mute">From the host and drivers who went. Low-clearance spots come from drivers’ road reports.</span></dd>` : '')
     + (psOf(m) ? `<dt>Rated</dt><dd><b>${esc(psOf(m))}</b><br><span class="mute">Only drivers who checked in at the meet can rate it.</span></dd>` : '')
     + `<dt>Checked</dt><dd>${esc(trustOf(m))}<br><span class="mute">Checked by PetrolMeets before posting. Hosts can confirm it’s still on in the app on the day.</span></dd>`
-    + (m.org ? `<dt>Host</dt><dd>${esc(m.org.name || '')}${tick(m)}${m.org.handle ? ` <a href="https://instagram.com/${esc(String(m.org.handle).replace(/^@/, ''))}" rel="noopener">@${esc(String(m.org.handle).replace(/^@/, ''))}</a>` : ''}</dd>` : '')
+    + (m.org ? `<dt>Host</dt><dd>${HUB.host[hostKey(m)] ? `<a href="${HUB.host[hostKey(m)]}">${esc(m.org.name || '')}</a>` : esc(m.org.name || '')}${tick(m)}${m.org.handle ? ` <a href="https://instagram.com/${esc(String(m.org.handle).replace(/^@/, ''))}" rel="noopener">@${esc(String(m.org.handle).replace(/^@/, ''))}</a>` : ''}</dd>` : '')
     + `</dl>` + (L && !ended && n !== 'cancelled' ? `<div class="btns"><a class="btn" href="${esc(L.apple)}">Apple Maps</a><a class="btn" href="${esc(L.google)}">Google Maps</a><a class="btn" href="${esc(L.waze)}">Waze</a></div>` : '')
     + `<div class="btns"><a class="btn line" href="/?meet=${m.id}">See it on the map</a></div><p class="mute" style="font-size:15px;margin:0">Plans change. Latest details live on the host’s post. Don’t use your phone while driving.</p></div>`
-    + `<h2>More meets around Austin</h2><ul class="list">${others.map(o => `<li><a class="card" href="/meets/${o.slug}/"><span class="k">${esc(fmt(o.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(time(o.starts_at))}</span><div class="t">${esc(o.title)}</div><span class="mute">${esc(o.area || '')}</span></a></li>`).join('')}</ul>`
+    + (HUB.area[areaKey(m)] ? `<p style="margin:22px 0 0"><a href="${HUB.area[areaKey(m)]}">More car meets in ${esc(m.area)} →</a></p>` : '')
+    + `<h2>${ended ? 'What’s on next around Austin' : 'More meets around Austin'}</h2><ul class="list">${others.map(o => `<li><a class="card" href="/meets/${o.slug}/"><span class="k">${esc(fmt(o.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(time(o.starts_at))}</span><div class="t">${esc(o.title)}</div><span class="mute">${esc(o.area || '')}</span></a></li>`).join('')}</ul>`
     + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
 }
 
@@ -205,6 +206,7 @@ function meetsIndex(all, cfg) {
     + `<main class="w" style="padding-top:36px"><div class="k">Austin, TX · ${list.length} coming up</div><span class="script">Every car meet in</span><h1 class="mag" style="text-shadow:var(--hs-c)">AUSTIN</h1><div class="btns"><a class="btn" href="/#map">Open the map →</a></div><div class="dash"></div>`
     + groups.map(g => `<h2>${esc(g.k)}</h2><ul class="list">${g.items.map(m => { const n = noticeOf(m); return `<li><a class="card" href="/meets/${m.slug}/"><span class="k">${esc(time(m.starts_at))} · ${esc(m.kind === 'drive' ? 'Drive' : m.kind === 'event' ? 'Event' : 'Meet')}${n ? ' · ' + esc(NOTICE[n]) : ''}</span><div class="t">${esc(m.title)}${tick(m)}</div><span class="mute">${esc(m.area || '')}${m.scenes?.length ? ' · ' + esc(m.scenes.join(', ')) : ''} · ${esc(trustOf(m))}</span></a></li>`; }).join('')}</ul>`).join('')
     + (list.length ? '' : '<p>No meets on the map right now. New ones go up every night.</p>')
+    + `<h2>Browse</h2><p><a href="/car-meets/this-weekend/">This weekend</a> · <a href="/car-meets/cars-and-coffee/">Cars and coffee</a>${Object.entries(HUB.scene).map(([k, u]) => ` · <a href="${u}">${esc(SCENE_NAMES[k])} meets</a>`).join('')}${Object.entries(HUB.area).map(([k, u]) => ` · <a href="${u}">${esc(u.split('/')[2].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))}</a>`).join('')}</p>`
     + (road.length ? `<h2>Road trips</h2><p class="mute" style="margin-top:-6px">Worth the drive: more than ${METRO_MI} miles from Austin.</p><ul class="list">${road.map(m => `<li><a class="card" href="/meets/${m.slug}/"><span class="k">${esc(fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(time(m.starts_at))} · ${Math.round(miles(m))} mi</span><div class="t">${esc(m.title)}</div><span class="mute">${esc(m.area || '')}</span></a></li>`).join('')}</ul>` : '')
     + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
 }
@@ -324,7 +326,7 @@ function sponsoredIndex(list, cfg) {
 const moved = to => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="${SITE}${to}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${to}"></head><body><a href="${to}">This post moved here.</a></body></html>`;
 
 // /llms.txt: a plain summary for AI assistants.
-function llms(upcoming, posts) {
+function llms(upcoming, posts, hubs = []) {
   const metro = upcoming.filter(m => inMetro(m) && !m.private && m.status !== 'cancelled').slice(0, 40);
   return `# PetrolMeets
 
@@ -339,7 +341,10 @@ PetrolMeets is based in Austin, Texas. Meets are checked before they go on the m
 - [Sponsored posts](${SITE}/sponsored/): paid partner posts, labelled
 - [Advertise](${SITE}/advertise/): sponsor the site, weekly email or magazine
 - [Community guidelines](${SITE}/guidelines/)
-
+- [Car meets in Austin this weekend](${SITE}/car-meets/this-weekend/)
+- [Cars and coffee in Austin](${SITE}/car-meets/cars-and-coffee/)
+${hubs.filter(h => h.index && h.path.startsWith('/car-meets/') && !/this-weekend|cars-and-coffee/.test(h.path)).map(h => `- [${h.path.split('/')[2].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())} car meets](${SITE}${h.path})`).join('\n')}
+${hubs.filter(h => h.index && h.path.startsWith('/hosts/')).length ? `\n## Hosts\n${hubs.filter(h => h.index && h.path.startsWith('/hosts/')).map(h => `- [${h.path.split('/')[2]}](${SITE}${h.path})`).join('\n')}\n` : ''}
 ## Upcoming meets
 ${metro.map(m => `- [${m.title}](${SITE}/meets/${m.slug}/): ${fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' })} ${time(m.starts_at)}, ${m.area || 'Austin area'}${m.entry ? ', ' + m.entry : ''}`).join('\n') || '- New meets go up every night.'}
 ${posts.length ? `\n## Magazine stories\n${posts.slice(0, 30).map(p => `- [${p.title}](${SITE}${postUrl(p)})${p.sponsor ? ' (sponsored)' : ''}${p.dek ? ': ' + p.dek : ''}`).join('\n')}\n` : ''}
@@ -414,10 +419,105 @@ function rss(title, link, desc, items, self) {
     + items.map(i => `<item><title>${xml(i.title)}</title><link>${i.link}</link><guid isPermaLink="true">${i.link}</guid><pubDate>${new Date(i.date).toUTCString()}</pubDate><description>${xml(i.desc || '')}</description></item>`).join('') + `</channel></rss>`;
 }
 
+
+// ---------- hub pages (SEO): areas, scenes, cars & coffee, this weekend, hosts ----------
+// Built from upcoming + past meets so each page has real history. Only pages with an upcoming meet go in the sitemap.
+const slugify = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const SCENE_NAMES = { jdm: 'JDM', euro: 'Euro', exotic: 'Exotic and supercar', classic: 'Classic car', muscle: 'Muscle car', trucks: 'Truck', offroad: 'Off-road', bikes: 'Motorcycle', drift: 'Drift', stance: 'Stance', electric: 'EV' };
+const areaKey = m => slugify(m.area), hostKey = m => m.org && m.org.handle ? slugify(String(m.org.handle).replace(/^@/, '')) : '';
+const isCoffee = m => /coffee|caff?eine|cars\s*(&|and)\s*caf/i.test(m.title || '');
+const HUB = { area: {}, scene: {}, host: {} };   // key → path, filled before meet pages are built
+const cardLi = (m, past) => { const n = noticeOf(m); return `<li><a class="card" href="/meets/${m.slug}/"><span class="k">${esc(fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(time(m.starts_at))}${past ? '' : ' · ' + esc(m.kind === 'drive' ? 'Drive' : m.kind === 'event' ? 'Event' : 'Meet')}${n ? ' · ' + esc(NOTICE[n]) : ''}</span><div class="t">${esc(m.title)}${tick(m)}</div><span class="mute">${esc(m.area || '')}${m.venue && !m.private ? ' · ' + esc(m.venue) : ''}</span></a></li>`; };
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : (b || a + 's'));
+// Plain facts for the intro + FAQ: busiest day, usual start time, free share, hosts, venues.
+function hubFacts(list) {
+  const days = {}, hours = {}; let free = 0, priced = 0; const hosts = new Set(), venues = {};
+  list.forEach(m => { const d = fmt(m.starts_at, { weekday: 'long' }); days[d] = (days[d] || 0) + 1;
+    const h = +fmt(m.starts_at, { hour: 'numeric', hour12: false }) % 24; const slot = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'; hours[slot] = (hours[slot] || 0) + 1;
+    const f = freeOf(m); if (f === true) free++; else if (f === false) priced++;
+    if (m.org && m.org.name) hosts.add(m.org.name); if (m.venue && !m.private) venues[m.venue] = (venues[m.venue] || 0) + 1; });
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  return { day: (top(days)[0] || [])[0], slot: (top(hours)[0] || [])[0], free, priced, hosts: [...hosts], venues: top(venues).slice(0, 3).map(x => x[0]) };
+}
+function hubPage({ path, title, desc, kicker, script, h1, intro, up, past, faq, crumb, links, cfg, index = true }) {
+  const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Meets', item: SITE + '/meets/' }, { '@type': 'ListItem', position: 2, name: crumb, item: SITE + path }] };
+  const ld = [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: title.replace(/ \| PetrolMeets$/, ''), url: SITE + path, description: desc, isPartOf: { '@id': SITE + '/#site' }, publisher: { '@id': SITE + '/#org' },
+      mainEntity: { '@type': 'ItemList', itemListElement: up.slice(0, 30).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/meets/' + m.slug + '/', name: m.title })) } }, crumbs];
+  if (faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+  return head({ title, desc, path, ld, on: 'meets', extra: index ? '' : '<meta name="robots" content="noindex,follow">' })
+    + `<main class="w" style="padding-top:36px"><div class="k">${esc(kicker)}</div>${script ? `<span class="script">${esc(script)}</span>` : ''}<h1${script ? ' class="mag" style="text-shadow:var(--hs-c)"' : ''}>${esc(h1)}</h1><p style="max-width:68ch">${esc(intro)}</p><div class="btns"><a class="btn" href="/#map">Open the map →</a><a class="btn line" href="/meets/">Every Austin meet</a></div>`
+    + `<h2>Coming up</h2>` + (up.length ? `<ul class="list">${up.map(m => cardLi(m)).join('')}</ul>` : `<p class="mute">Nothing on the calendar right now. New meets go up every night, and the weekly email lists them every Thursday.</p>`)
+    + (past.length ? `<h2>Recently on PetrolMeets</h2><ul class="list">${past.slice(0, 12).map(m => cardLi(m, true)).join('')}</ul>` : '')
+    + (faq.length ? `<section class="faq"><h2>Questions</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>` : '')
+    + (links.length ? `<h2>Browse more</h2><p>${links.map(([u, t]) => `<a href="${u}">${esc(t)}</a>`).join(' · ')}</p>` : '')
+    + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
+}
+function faqFor(place, list, up) {
+  const f = hubFacts(list), next = up[0], out = [];
+  if (f.day) out.push([`When are ${place} usually held?`, `Most are on ${f.day}s, usually in the ${f.slot}. ${up.length ? `${plural(up.length, 'is', 'are')} coming up` : 'None are on the calendar right now'}${next ? `; the next is ${next.title} on ${day(next.starts_at)} at ${time(next.starts_at)}` : ''}.`.replace(/^(\d+) is/, '$1 meet is').replace(/^(\d+) are/, '$1 meets are')]);
+  if (f.free + f.priced) out.push([`Are ${place} free?`, `${f.free} of the ${f.free + f.priced} with a listed price are free to attend. Shows that charge to display a car list the price on the meet page.`]);
+  if (f.venues.length) out.push([`Where do ${place} happen?`, `Regular spots include ${f.venues.join(', ')}. Each meet page has the address and directions.`]);
+  if (f.hosts.length) out.push([`Who hosts ${place}?`, `${f.hosts.slice(0, 5).join(', ')}${f.hosts.length > 5 ? ` and ${f.hosts.length - 5} more` : ''}. Hosts can claim their page to post and update meets.`]);
+  out.push(['How do I add a meet that’s missing?', 'Send it with the Submit a meet form on petrolmeets.com. Every meet is checked before it goes on the map.']);
+  return out;
+}
+function buildHubs(upcoming, past, cfg) {
+  const all = upcoming.concat(past), pub = m => !m.private, made = [], up = l => l.filter(m => m.status !== 'cancelled'), cut = (l, n) => l.slice(0, n);
+  const lists = [];   // [path, title, list, kind, key]
+  // Areas (not Austin itself: /meets/ is the Austin page)
+  const areas = {}; all.filter(m => m.area && inMetro(m) && !/^austin$/i.test(m.area)).forEach(m => { (areas[areaKey(m)] = areas[areaKey(m)] || { name: m.area, list: [] }).list.push(m); });
+  Object.entries(areas).forEach(([k, a]) => { if (a.list.length >= 3) { HUB.area[k] = '/car-meets/' + k + '/'; lists.push({ kind: 'area', key: k, name: a.name, list: a.list }); } });
+  // Scenes
+  const scenes = {}; all.filter(inMetro).forEach(m => (m.scenes || []).forEach(x => { const k = String(x).toLowerCase(); if (SCENE_NAMES[k]) (scenes[k] = scenes[k] || []).push(m); }));
+  Object.entries(scenes).forEach(([k, l]) => { if (l.length >= 3) { HUB.scene[k] = '/car-meets/' + slugify(SCENE_NAMES[k]) + '/'; lists.push({ kind: 'scene', key: k, name: SCENE_NAMES[k], list: l }); } });
+  // Hosts
+  const hosts = {}; all.filter(m => hostKey(m)).forEach(m => { const k = hostKey(m); (hosts[k] = hosts[k] || { org: m.org, list: [] }).list.push(m); });
+  Object.entries(hosts).forEach(([k, h]) => { HUB.host[k] = '/hosts/' + k + '/'; });
+  const browse = () => [['/car-meets/this-weekend/', 'This weekend'], ['/car-meets/cars-and-coffee/', 'Cars and coffee']]
+    .concat(lists.filter(x => x.kind === 'scene').map(x => [HUB.scene[x.key], x.name + ' meets']))
+    .concat(lists.filter(x => x.kind === 'area').map(x => [HUB.area[x.key], x.name]));
+  const now = Date.now(), byTime = (a, b) => new Date(a.starts_at) - new Date(b.starts_at);
+  const split = l => [l.filter(m => !m.past && new Date(endOf(m)) > now).sort(byTime), l.filter(m => m.past || new Date(endOf(m)) <= now).sort((a, b) => -byTime(a, b))];
+  const emit = (path, o) => { put(path.slice(1) + 'index.html', hubPage({ ...o, path, cfg, links: browse().filter(([u]) => u !== path) })); made.push({ path, upcoming: o.up.length, index: o.index !== false }); };
+  lists.forEach(x => { const [u, p] = split(x.list), upl = up(u);
+    if (x.kind === 'area') emit(HUB.area[x.key], { title: `Car meets in ${x.name}, TX | PetrolMeets`, desc: `${plural(upl.length, 'car meet')} coming up in and around ${x.name}, Texas: cars and coffee, cruises and car shows, checked before they go on the map.`, kicker: `${x.name}, TX · ${upl.length} coming up`, script: 'Car meets in', h1: x.name.toUpperCase(), intro: `Every car meet, cruise and car show in ${x.name} that PetrolMeets knows about, upcoming and recent. ${hubFacts(x.list).day ? `Most happen on ${hubFacts(x.list).day}s.` : ''} Austin is a short drive away, so check the full Austin list too.`, up: upl, past: p, faq: faqFor(`car meets in ${x.name}`, x.list, upl), crumb: x.name, index: upl.length > 0 });
+    else emit(HUB.scene[x.key], { title: `${x.name} meets in Austin, TX | PetrolMeets`, desc: `${plural(upl.length, x.name + ' meet')} coming up around Austin, Texas, plus recent ones. Times, places and hosts, checked before they go on the map.`, kicker: `Austin, TX · ${x.name} · ${upl.length} coming up`, script: x.name + ' meets in', h1: 'AUSTIN', intro: `Car meets around Austin where ${x.name} builds are the focus, or listed by the host as part of the scene. Most meets welcome every car; these are the ones that call out ${x.name}.`, up: upl, past: p, faq: faqFor(`${x.name} meets around Austin`, x.list, upl), crumb: x.name + ' meets', index: upl.length > 0 });
+  });
+  // Cars and coffee + this weekend (always built)
+  { const l = all.filter(m => inMetro(m) && isCoffee(m)), [u, p] = split(l), upl = up(u);
+    emit('/car-meets/cars-and-coffee/', { title: 'Cars and coffee in Austin, TX | PetrolMeets', desc: `${plural(upl.length, 'cars and coffee')} coming up around Austin, Texas, with times, places and hosts. Checked before they go on the map.`, kicker: `Austin, TX · ${upl.length} coming up`, script: 'Cars and coffee in', h1: 'AUSTIN', intro: 'Morning meets around Austin: coffee, a parking lot and every kind of car. Upcoming and recent cars and coffee meets, from the big monthly shows to small neighborhood ones.', up: upl, past: p, faq: faqFor('cars and coffee meets around Austin', l, upl), crumb: 'Cars and coffee' }); }
+  { const ymdKey = d => fmt(d, { year: 'numeric', month: '2-digit', day: '2-digit' }), want = new Set();
+    for (let i = 0; i < 7; i++) { const d = new Date(now + i * 864e5), w = fmt(d, { weekday: 'short' }); if (['Fri', 'Sat', 'Sun'].includes(w)) want.add(ymdKey(d)); if (w === 'Sun') break; }
+    const l = up(upcoming).filter(m => inMetro(m) && want.has(ymdKey(m.starts_at))).sort(byTime);
+    emit('/car-meets/this-weekend/', { title: 'Car meets in Austin this weekend | PetrolMeets', desc: `${plural(l.length, 'car meet')} around Austin this weekend: Friday nights, Saturday meets and Sunday cars and coffee. Updated every night.`, kicker: `Austin, TX · this weekend · ${l.length} meets`, script: 'This weekend in', h1: 'AUSTIN', intro: 'Every car meet, cruise and car show around Austin from Friday to Sunday. The list updates every night, and the free weekly email sends it every Thursday.', up: l, past: [], faq: faqFor('car meets in Austin this weekend', l, l), crumb: 'This weekend' }); }
+  // Host pages + the badge hosts can put on their own site / link in bio
+  Object.entries(hosts).forEach(([k, h]) => { const [u, p] = split(h.list), upl = up(u), path = '/hosts/' + k + '/', o = h.org, ig = o.handle ? String(o.handle).replace(/^@/, '') : '';
+    const status = o.status === 'promoter' ? '★ PetrolMeets Promoter' : h.list.some(m => m.verified) ? '✓ Verified host' : 'Host';
+    const sc = [...new Set(h.list.flatMap(m => (m.scenes || []).map(x => String(x).toLowerCase())).filter(x => SCENE_NAMES[x]))].map(x => SCENE_NAMES[x]);
+    const snippet = `<a href="${SITE}${path}">See our meets on PetrolMeets</a>`;
+    const ld = [{ '@context': 'https://schema.org', '@type': 'Organization', name: o.name || ig, url: SITE + path, ...(ig ? { sameAs: ['https://www.instagram.com/' + ig + '/'] } : {}),
+        event: upl.slice(0, 20).map(m => ({ '@type': 'Event', name: m.title, startDate: iso(m.starts_at), url: SITE + '/meets/' + m.slug + '/' })) },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Meets', item: SITE + '/meets/' }, { '@type': 'ListItem', position: 2, name: o.name || ig, item: SITE + path }] }];
+    const total = h.list.length, idx = upl.length > 0 || total >= 2;
+    put(path.slice(1) + 'index.html', head({ title: `${o.name || ig} car meets | PetrolMeets`, desc: `Upcoming and past car meets hosted by ${o.name || ig}${ig ? ' (@' + ig + ')' : ''} around Austin, Texas.${sc.length ? ' ' + sc.join(', ') + '.' : ''}`, path, ld, on: 'meets', extra: idx ? '' : '<meta name="robots" content="noindex,follow">' })
+      + `<main class="w" style="padding-top:36px"><div class="k">${esc(status)} · ${plural(total, 'meet')} on PetrolMeets</div><h1>${esc(o.name || ig)}${o.status === 'promoter' ? ' <span class="tick" title="PetrolMeets Promoter">★</span>' : ''}</h1>`
+      + `<p>${ig ? `<a href="https://www.instagram.com/${esc(ig)}/" rel="noopener">@${esc(ig)} on Instagram</a>` : ''}${sc.length ? (ig ? ' · ' : '') + esc(sc.join(', ')) : ''}</p>`
+      + (psOf(h.list[0]) && h.list[0].host_score != null ? `<p><b>Host PetrolScore ${esc(h.list[0].host_score)}</b> <span class="mute">(${esc(h.list[0].host_ratings)} ratings from drivers who checked in)</span></p>` : '')
+      + `<h2>Coming up</h2>` + (upl.length ? `<ul class="list">${upl.map(m => cardLi(m)).join('')}</ul>` : `<p class="mute">No meets on the calendar right now.</p>`)
+      + (p.length ? `<h2>Past meets</h2><ul class="list">${p.slice(0, 20).map(m => cardLi(m, true)).join('')}</ul>` : '')
+      + `<section class="card" style="margin-top:32px"><b style="font-size:19px">Run ${esc(o.name || 'this crew')}?</b><p class="mute" style="margin:6px 0 12px">Claim this page to post meets yourself, update them, and see who’s going. Email <a href="mailto:info@petrolmeets.com?subject=${encodeURIComponent('Claim ' + (o.name || ig) + ' on PetrolMeets')}">info@petrolmeets.com</a>.</p>`
+      + `<label for="pm-badge" style="font-weight:700">Add this link to your website or link in bio</label><textarea id="pm-badge" readonly rows="2" style="width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--rule);background:var(--well);color:var(--ink);font:15px ui-monospace,monospace" onclick="this.select()">${esc(snippet)}</textarea></section>`
+      + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg));
+    made.push({ path, upcoming: upl.length, index: idx });
+  });
+  return made;
+}
+
 // ---------- run ----------
-const [meetsRaw, postsRaw, cfgRaw, magRaw] = await Promise.all([rpc('web_meets_build'), rpc('web_posts_build'), rpc('web_config'), rpc('web_magazine_full')]);
+const [meetsRaw, postsRaw, cfgRaw, magRaw, pastRaw] = await Promise.all([rpc('web_meets_build'), rpc('web_posts_build'), rpc('web_config'), rpc('web_magazine_full'), rpc('web_meets_past', { p_days: 400 })]);
 const cfg = cfgRaw || {};
 const meets = (meetsRaw || []).filter(m => m && m.slug);
+const past = (pastRaw || []).filter(m => m && m.slug && !meets.some(x => x.id === m.id));   // ended meets keep their page (no 404s)
 const posts = (postsRaw || []).filter(p => p && p.slug);
 const now = Date.now();
 const upcoming = meets.filter(m => new Date(m.ends_at || new Date(m.starts_at).getTime() + 4 * 36e5).getTime() > now);
@@ -426,8 +526,10 @@ for (let i = 0; i < upcoming.length; i += 10) await Promise.all(upcoming.slice(i
 console.log(`meets ${meets.length} (upcoming ${upcoming.length}) · posts ${posts.length} · magazine issues ${(magRaw && magRaw.issues || []).length}`);
 
 const editorial = posts.filter(p => !p.sponsor), sponsoredPosts = posts.filter(p => p.sponsor);
-for (const d of ['meets', 'news', 'sponsored']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
+for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
+const hubs = buildHubs(upcoming, past, cfg);
 put('meets/index.html', meetsIndex(upcoming, cfg));
+for (const m of past) put('meets/' + m.slug + '/index.html', meetPage(m, upcoming.filter(o => inMetro(o) && o.status !== 'cancelled').slice(0, 6), cfg));
 for (const m of meets) {
   const others = upcoming.filter(o => o.id !== m.id && inMetro(o)).slice(0, 6);
   put('meets/' + m.slug + '/index.html', meetPage(m, others, cfg));
@@ -440,7 +542,7 @@ all = posts; upcomingAll = upcoming;
 posts.forEach(p => put(postUrl(p).slice(1) + 'index.html', postPage(p, editorial.filter(x => x.slug !== p.slug).slice(0, 4), cfg)));
 sponsoredPosts.forEach(p => put('news/' + p.slug + '/index.html', moved(postUrl(p))));
 put('sponsored/index.html', sponsoredIndex(sponsoredPosts, cfg));
-put('llms.txt', llms(upcoming, posts));
+put('llms.txt', llms(upcoming, posts, hubs));
 put('advertise/index.html', advertisePage(cfg));
 put('news/preview/index.html', magPreview(cfg));
 const magIssues = (magRaw && magRaw.issues) || [], magPosts = {};
@@ -452,6 +554,7 @@ put('meets/rss.xml', rss('PetrolMeets: upcoming Austin car meets', SITE + '/meet
 
 const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'daily', '0.8'], ['/advertise/', 'weekly', '0.5'], ['/terms/', 'monthly', '0.2'], ['/privacy/', 'monthly', '0.2'], ['/guidelines/', 'monthly', '0.2']].concat(sponsoredPosts.length ? [['/sponsored/', 'weekly', '0.4']] : [])
   .map(([u, f, p]) => `<url><loc>${SITE}${u}</loc><changefreq>${f}</changefreq><priority>${p}</priority></url>`)
+  .concat(hubs.filter(h => h.index).map(h => `<url><loc>${SITE}${h.path}</loc><changefreq>daily</changefreq><priority>${h.path.startsWith('/hosts/') ? '0.5' : '0.8'}</priority></url>`))
   .concat(upcoming.map(m => `<url><loc>${SITE}/meets/${m.slug}/</loc><lastmod>${iso(m.updated_at || m.starts_at)}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>`))
   .concat(((magRaw && magRaw.issues) || []).map(is => `<url><loc>${SITE}/news/${is.slug}/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`))
   .concat(posts.map(p => `<url><loc>${SITE}${postUrl(p)}</loc><lastmod>${iso(p.updated_at || p.published_at)}</lastmod><priority>0.6</priority></url>`));
@@ -468,4 +571,13 @@ unbundle(ROOT, { seo: {
   head: `<link rel="alternate" type="application/rss+xml" title="PetrolMeets News" href="${SITE}/rss.xml"><script type="application/ld+json">${JSON.stringify(ldSite).replace(/</g, '\\u003c')}</script>`,
   body: '<noscript>' + seoBody.replace(/<!--\/?pm-seo-->/g, '') + '</noscript>',
 } });
+const INDEXNOW_KEY = '6f1d2c9a8b7e4f30a5c1d9e2b4f7a683';
+put(INDEXNOW_KEY + '.txt', INDEXNOW_KEY);
+if (process.env.CONTEXT === 'production') {
+  const fresh = upcoming.filter(m => Date.now() - new Date(m.updated_at || 0).getTime() < 3 * 36e5).map(m => SITE + '/meets/' + m.slug + '/');
+  const daily = +fmt(new Date(), { hour: 'numeric', hour12: false }) === 6 ? [SITE + '/', SITE + '/meets/', SITE + '/car-meets/this-weekend/'].concat(hubs.filter(h => h.index).map(h => SITE + h.path)) : [];
+  const urlList = [...new Set(fresh.concat(daily))].slice(0, 500);
+  if (urlList.length) await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: 'petrolmeets.com', key: INDEXNOW_KEY, keyLocation: SITE + '/' + INDEXNOW_KEY + '.txt', urlList }) })
+    .then(r => console.log('indexnow', r.status, urlList.length)).catch(e => console.warn('indexnow failed', String(e)));
+}
 console.log('site build done');
