@@ -84,7 +84,8 @@
   }
   async function load() {
     try { S.data = await rpc('host_my_meets'); S.claim = (S.data && S.data.claims && S.data.claims[0]) || S.claim;
-      if (S.data && S.data.pages && S.data.pages.length) { try { S.stats = (await rpc('host_stats')) || {}; } catch (x) { S.stats = {}; } } }
+      if (S.data && S.data.pages && S.data.pages.length) { try { S.stats = (await rpc('host_stats')) || {}; } catch (x) { S.stats = {}; }
+        try { S.prefs = (await rpc('host_prefs')) || { emails: true }; } catch (x) { S.prefs = { emails: true }; } } }
     catch (x) { if (x.message === 'signin') { S.step = 'email'; S.data = null; } else say('Couldn’t load your pages: ' + x.message, true); }
     render();
   }
@@ -229,6 +230,7 @@
       }
       h += '<h2>Your meets</h2>' + (up.length ? '<ul class="list">' + up.map(function (m) { return card(m, false); }).join('') + '</ul>' : '<p class="mute">Nothing coming up. Meets you post on Instagram show up here after the nightly check, or add one below.</p>')
         + (S.adding ? addForm(d.pages) : '<p><button class="btn" type="button" id="b-add">Add a meet</button></p>')
+        + '<h2>Emails</h2><div class="hcard"><label class="hcheck"><input type="checkbox" id="h-emails"' + (!S.prefs || S.prefs.emails !== false ? ' checked' : '') + '> <span>Email me when PetrolMeets lists one of my meets, or sees a post with a different time or place than my listing</span></label></div>'
         + (past.length ? '<h2>Recent</h2><ul class="list">' + past.map(function (m) { return card(m, true); }).join('') + '</ul>' : '');
     }
     app.innerHTML = h + msg;
@@ -236,6 +238,7 @@
     if ((x = $('#b-out'))) x.addEventListener('click', signOut);
     if ((x = $('#b-add'))) x.addEventListener('click', function () { S.adding = true; S.msg = ''; render(); var t = $('#a-title'); t && t.focus(); });
     if ((x = $('#f-add'))) { x.addEventListener('submit', addMeet); $('#a-cancel').addEventListener('click', function () { S.adding = false; say(''); }); }
+    if ((x = $('#h-emails'))) x.addEventListener('change', async function (e) { var on = e.target.checked; try { await rpc('host_set_emails', { p_on: on }); S.prefs = { emails: on }; say(on ? 'Emails on.' : 'Emails off. You can turn them back on here any time.'); } catch (y) { e.target.checked = !on; say('Couldn’t save that: ' + y.message, true); } });
     if ((x = $('#b-post-ok'))) x.addEventListener('click', function () { S.post = null; render(); });
     if ((x = $('#f-claim'))) x.addEventListener('submit', startClaim);
     if ((x = $('#b-check'))) x.addEventListener('click', checkBio);

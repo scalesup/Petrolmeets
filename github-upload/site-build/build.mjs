@@ -478,7 +478,7 @@ const HOST_CSS = '<style>.hcard{background:var(--card,#fff);border:1px solid var
   + '#host-app label{display:block;font-weight:700;margin:0 0 6px}#host-app input,#host-app select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--well,#fff);color:var(--ink);font-size:16px;font-family:inherit}'
   + '#host-app input:focus-visible,#host-app select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.hrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.hrow .btn{padding:0 18px}'
   + '.hcode{font:800 32px/1.1 ui-monospace,monospace;letter-spacing:2px;margin:4px 0 14px}.herr{color:var(--hot);font-weight:700}.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:44px}'
-  + '.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.hedit label{margin-top:12px}.hmeet .t a{color:inherit}.hstat{margin:8px 0 0;font-size:16px}.hedit select{margin-bottom:2px}.hdlg{max-width:min(440px,calc(100vw - 32px));border:1px solid var(--rule);border-radius:16px;padding:22px;background:var(--card,#fff);color:var(--ink)}.hdlg::backdrop{background:rgb(0 0 0/.5)}</style>';
+  + '.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.hedit label{margin-top:12px}.hmeet .t a{color:inherit}.hstat{margin:8px 0 0;font-size:16px}.hcheck{display:flex!important;gap:12px;align-items:flex-start;font-weight:400!important;cursor:pointer;min-height:44px}#host-app .hcheck input{width:24px;min-height:24px;height:24px;flex:0 0 24px;margin:2px 0 0;accent-color:var(--hot)}.hedit select{margin-bottom:2px}.hdlg{max-width:min(440px,calc(100vw - 32px));border:1px solid var(--rule);border-radius:16px;padding:22px;background:var(--card,#fff);color:var(--ink)}.hdlg::backdrop{background:rgb(0 0 0/.5)}</style>';
 function hostPage(cfg) {
   return head({ title: 'Host tools | PetrolMeets', desc: 'Claim your car meet page on PetrolMeets and keep your meets up to date: change times, cancel a date, see your listings.', path: '/host/', on: 'meets',
     extra: '<meta name="robots" content="noindex,follow">' + HOST_CSS })
@@ -554,6 +554,29 @@ function calendarPage(cfg) {
     + `<h2>Just one meet?</h2><p style="max-width:66ch">Open the meet and tap <b>Add to calendar</b>.</p>`
     + `<p class="mute" style="max-width:66ch;margin-top:28px">On a phone, “Apple Calendar” opens the Calendar app. On a computer without it, use “Copy link” and paste the link into your calendar’s “subscribe” or “from URL” option.</p></main>`
     + COPY_JS + foot(cfg);
+}
+
+// ---------- /r/: confirm a one-tap decision from the Monday bot report (Dec 12, migration 119) ----------
+// The emailed link only opens this page. Nothing changes until the button is pressed, so email link scanners can't approve anything.
+function reviewLinkPage(cfg) {
+  return head({ title: 'Confirm | PetrolMeets', desc: 'Confirm a decision from the PetrolMeets bot report.', path: '/r/', extra: '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><style>.btns button.btn{border:0;font:inherit;font-size:16px;font-weight:700;cursor:pointer}</style>' })
+    + `<main id="main" tabindex="-1" class="w" style="padding-top:36px;max-width:640px"><div class="k">Bot report</div><h1 id="r-h">One second…</h1><div id="r-body"></div>`
+    + `<p id="r-msg" role="status" aria-live="polite" style="min-height:24px;font-weight:700"></p><p class="mute" style="margin-top:26px"><a href="/admin/review/">Open the Review Queue</a></p></main>`
+    + `<script>(function(){var SB='${SB}',K='${KEY}',q=new URLSearchParams(location.search),t=q.get('t')||'',a=q.get('a')==='reject'?'reject':'approve';
+history.replaceState(null,'',location.pathname);   // keep the key out of the address bar and history
+function $(i){return document.getElementById(i)}function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function call(fn,b){return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+var DONE={used:'This link was already used.',expired:'This link has expired. Decide in the Review Queue instead.',decided:'Already decided, or it changed since the email went out. Check the Review Queue.',bad:'This link doesn’t work. Decide in the Review Queue instead.'};
+call('review_link_get',{p_token:t}).then(function(g){
+  if(!g||g.state!=='ok'){$('r-h').textContent=g&&g.state==='used'?'Already done':'Can’t use this link';$('r-msg').textContent=(g&&g.state==='used'&&g.used_action?'It was '+(g.used_action==='approve'?'approved':'rejected')+'. ':'')+(DONE[g&&g.state]||DONE.bad);return}
+  $('r-h').textContent=a==='approve'?'Put this meet live?':'Reject this meet?';
+  $('r-body').innerHTML='<section class="card" style="margin:18px 0"><div class="t" style="font-size:20px">'+esc(g.title)+'</div><p class="mute" style="margin:4px 0 0">'+esc([g.when,g.venue,g.host].filter(Boolean).join(' · '))+'</p>'+(g.reason?'<p style="margin:10px 0 0">Why it waited: '+esc(g.reason)+'</p>':'')+'<p style="margin:10px 0 0"><a href="/?meet='+esc(g.meet)+'">See it on the map</a></p></section>'
+    +'<div class="btns"><button class="btn" type="button" id="r-go">'+(a==='approve'?'Yes, put it live':'Yes, reject it')+'</button><button class="btn line" type="button" id="r-other">'+(a==='approve'?'Reject instead':'Approve instead')+'</button></div>';
+  function go(x){$('r-go').disabled=$('r-other').disabled=true;$('r-msg').textContent='Saving…';call('review_link_do',{p_token:t,p_action:x}).then(function(r){
+    $('r-msg').textContent=r==='ok'?(x==='approve'?'Done. It’s live on the map.':'Done. It won’t go on the map.'):(DONE[r]||'Couldn’t save that. Try the Review Queue.');$('r-h').textContent=r==='ok'?'Done':'Not saved'},function(){$('r-msg').textContent='Couldn’t reach PetrolMeets. Try again.';$('r-go').disabled=$('r-other').disabled=false})}
+  $('r-go').onclick=function(){go(a)};$('r-other').onclick=function(){go(a==='approve'?'reject':'approve')};$('r-go').focus();
+},function(){$('r-h').textContent='Couldn’t load';$('r-msg').textContent='Check your connection and reload.'})})();</script>`
+    + foot(cfg);
 }
 
 function buildRecaps(upcoming, past, cfg) {
@@ -751,7 +774,7 @@ for (let i = 0; i < upcoming.length; i += 10) await Promise.all(upcoming.slice(i
 console.log(`meets ${meets.length} (upcoming ${upcoming.length}) · posts ${posts.length} · magazine issues ${(magRaw && magRaw.issues || []).length}`);
 
 const editorial = posts.filter(p => !p.sponsor), sponsoredPosts = posts.filter(p => p.sponsor);
-for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts', 'legal', 'accessibility', 'cookies', 'copyright', 'advertising-policy', 'ratings-policy', 'safety', 'weekend', 'host', 'cal', 'calendar']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
+for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts', 'legal', 'accessibility', 'cookies', 'copyright', 'advertising-policy', 'ratings-policy', 'safety', 'weekend', 'host', 'cal', 'calendar', 'r']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
 const calHosts = new Set(buildCalendars(upcoming, past));
 const hubs = buildHubs(upcoming, past, cfg).concat(buildRecaps(upcoming, past, cfg));
 put('meets/index.html', meetsIndex(upcoming, cfg));
@@ -778,6 +801,7 @@ for (const pol of POLICIES) put(pol.path.slice(1) + 'index.html', policyPage(pol
 put('legal/index.html', legalHub(cfg));
 put('host/index.html', hostPage(cfg));
 put('calendar/index.html', calendarPage(cfg));
+put('r/index.html', reviewLinkPage(cfg));
 put('news/preview/index.html', magPreview(cfg));
 const magIssues = (magRaw && magRaw.issues) || [], magPosts = {};
 posts.forEach(p => { magPosts[p.slug] = p; });
@@ -793,7 +817,7 @@ const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'd
   .concat(((magRaw && magRaw.issues) || []).map(is => `<url><loc>${SITE}/news/${is.slug}/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`))
   .concat(posts.map(p => `<url><loc>${SITE}${postUrl(p)}</loc><lastmod>${iso(p.updated_at || p.published_at)}</lastmod><priority>0.6</priority></url>`));
 put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
-put('robots.txt', `User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /admin/\nDisallow: /go/\nDisallow: /meets/missing/\nDisallow: /news/preview/\nDisallow: /health.json\nDisallow: /host/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+put('robots.txt', `User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /admin/\nDisallow: /go/\nDisallow: /meets/missing/\nDisallow: /news/preview/\nDisallow: /health.json\nDisallow: /host/\nDisallow: /r/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 // Homepage: structured data + a plain list of meets/posts for crawlers, then unpack every page (see unbundle.mjs).
 const desc = 'Car meets, cruises and car shows in Austin, Texas this week. Cars & coffee, JDM, Euro, trucks and more.';
