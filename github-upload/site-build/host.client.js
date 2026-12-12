@@ -4,7 +4,7 @@
 (function () {
   var SB = window.PM_SB, KEY = window.PM_KEY, TS = window.PM_TS, TZ = 'America/Chicago';
   var $ = function (s) { return document.querySelector(s); }, app = $('#host-app');
-  var S = { sess: null, email: '', step: 'email', data: null, claim: null, edit: null, busy: false, msg: '', err: false };
+  var S = { sess: null, email: '', step: 'email', data: null, claim: null, edit: null, busy: false, msg: '', err: false, stats: {}, adding: false, post: null };
   try { S.sess = JSON.parse(localStorage.getItem('pm-host') || 'null'); } catch (e) {}
   var qh = (new URLSearchParams(location.search).get('h') || '').replace(/^@/, '').slice(0, 60);
 
@@ -83,7 +83,8 @@
     } catch (x) { S.busy = false; say(/expired|invalid/i.test(x.message) ? 'That code is wrong or has expired. Try again or send a new one.' : x.message, true); }
   }
   async function load() {
-    try { S.data = await rpc('host_my_meets'); S.claim = (S.data && S.data.claims && S.data.claims[0]) || S.claim; }
+    try { S.data = await rpc('host_my_meets'); S.claim = (S.data && S.data.claims && S.data.claims[0]) || S.claim;
+      if (S.data && S.data.pages && S.data.pages.length) { try { S.stats = (await rpc('host_stats')) || {}; } catch (x) { S.stats = {}; } } }
     catch (x) { if (x.message === 'signin') { S.step = 'email'; S.data = null; } else say('Couldn’t load your pages: ' + x.message, true); }
     render();
   }
@@ -147,6 +148,35 @@
       document.body.appendChild(d); d.showModal(); d.querySelector('[value=no]').focus();
     });
   }
+  // Post a meet (verified hosts): the bot checks it like any post (place, duplicates, safety) and puts it live when it passes
+  async function addMeet(e) {
+    e.preventDefault(); if (S.busy) return;
+    var v = function (id) { var el = $(id); return el ? el.value.trim() : ''; };
+    var f = { crew_id: v('#a-page') || null, title: v('#a-title'), kind: v('#a-kind'), date: v('#a-date'), start: v('#a-start'), end: v('#a-end'), venue: v('#a-venue'), address: v('#a-address'), city: v('#a-city'), entry: v('#a-entry'), link: v('#a-link') };
+    if (f.title.length < 3) return bad('#a-title', 'Give the meet a name (3 to 120 characters).');
+    if (!f.date) return bad('#a-date', 'Pick the date.');
+    if (!f.start) return bad('#a-start', 'Pick a start time.');
+    if (f.venue.length < 2) return bad('#a-venue', 'Add where it is: the business or place name.');
+    if (f.link && !/^https:\/\//.test(f.link)) return bad('#a-link', 'The link needs to start with https://');
+    S.busy = true; say('Sending…');
+    try {
+      var r = await rpc('host_post_meet', { p: f }); S.busy = false;
+      if (r && r.error) {
+        var E = { title: ['#a-title', 'Give the meet a name (3 to 120 characters).'], date: ['#a-date', 'Pick a date from today up to a year out.'], start: ['#a-start', 'Pick a start time.'], end: ['#a-end', 'That end time doesn’t work.'],
+          venue: ['#a-venue', 'Add where it is: the business or place name.'], entry: ['#a-entry', 'Keep the entry note short (60 characters).'], link: ['#a-link', 'The link needs to start with https://'], blocked: ['#a-title', 'That text isn’t allowed. Try different wording.'] };
+        if (E[r.error]) return bad(E[r.error][0], E[r.error][1]);
+        return say(r.error === 'rate' ? 'That’s a lot of meets for one day. Email info@petrolmeets.com and we’ll help.' : r.error === 'not_host' || r.error === 'forbidden' ? 'Claim your page first, then you can add meets.' : 'Couldn’t send it (' + r.error + ').', true);
+      }
+      S.adding = false; S.post = { id: r.id, state: 'checking', title: f.title }; say(''); watchPost(0);
+    } catch (x) { S.busy = false; say('Couldn’t send it: ' + x.message, true); }
+  }
+  async function watchPost(n) {
+    if (!S.post) return;
+    try { var st = await rpc('host_post_status', { p_id: S.post.id }); if (st) { S.post.state = st.state; S.post.slug = st.slug; S.post.reason = st.reason; } } catch (x) {}
+    render();
+    if (S.post.state === 'checking' && n < 20) return setTimeout(function () { watchPost(n + 1); }, 4000);
+    if (S.post.state !== 'checking') load();
+  }
   async function signOut() {
     try { if (S.sess) await fetch(SB + '/auth/v1/logout', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + S.sess.access } }); } catch (e) {}
     S.sess = null; S.data = null; S.claim = null; S.step = 'email'; save(); say('Signed out.');
@@ -189,13 +219,24 @@
     // Meets
     if (d.pages.length) {
       var now = Date.now(), up = d.meets.filter(function (m) { return Date.parse(m.ends_at || m.starts_at) > now - 3 * 36e5; }), past = d.meets.filter(function (m) { return up.indexOf(m) < 0; });
-      h += '<h2>Your meets</h2>' + (up.length ? '<ul class="list">' + up.map(function (m) { return card(m, false); }).join('') + '</ul>' : '<p class="mute">Nothing coming up. New meets you post on ' + 'Instagram show up here after the nightly check, or add one below.</p>')
-        + '<p><a class="btn line" href="/#add-a-meet">Add a meet</a></p>'
+      if (S.post) {
+        var P = S.post, T = { checking: ['Checking “' + P.title + '”…', 'The bot is placing it on the map and checking it. This takes under a minute.'],
+          live: ['“' + P.title + '” is live', 'It’s on the map now.'], merged: ['Updated your listing', P.reason || 'It matched a meet already on the map, so we updated that one.'],
+          review: ['We’ll take a quick look', 'The bot couldn’t confirm everything on its own, so a person will check it, usually within a day. ' + (P.reason ? '(' + P.reason.replace(/^Needs you: /, '') + ')' : '')],
+          closed: ['We couldn’t add it', (P.reason || '').replace(/^Closed by the bot: /, '') + ' Questions: info@petrolmeets.com.'] }[P.state] || ['Sent', ''];
+        h += '<section class="hcard" role="status" aria-live="polite"><h2 style="margin-top:0">' + esc(T[0]) + '</h2><p>' + esc(T[1]) + '</p>'
+          + (P.slug ? '<p><a class="btn" href="/meets/' + esc(P.slug) + '/">See the meet page</a></p>' : '') + (P.state !== 'checking' ? '<button class="linkbtn" type="button" id="b-post-ok">Close</button>' : '') + '</section>';
+      }
+      h += '<h2>Your meets</h2>' + (up.length ? '<ul class="list">' + up.map(function (m) { return card(m, false); }).join('') + '</ul>' : '<p class="mute">Nothing coming up. Meets you post on Instagram show up here after the nightly check, or add one below.</p>')
+        + (S.adding ? addForm(d.pages) : '<p><button class="btn" type="button" id="b-add">Add a meet</button></p>')
         + (past.length ? '<h2>Recent</h2><ul class="list">' + past.map(function (m) { return card(m, true); }).join('') + '</ul>' : '');
     }
     app.innerHTML = h + msg;
     var x;
     if ((x = $('#b-out'))) x.addEventListener('click', signOut);
+    if ((x = $('#b-add'))) x.addEventListener('click', function () { S.adding = true; S.msg = ''; render(); var t = $('#a-title'); t && t.focus(); });
+    if ((x = $('#f-add'))) { x.addEventListener('submit', addMeet); $('#a-cancel').addEventListener('click', function () { S.adding = false; say(''); }); }
+    if ((x = $('#b-post-ok'))) x.addEventListener('click', function () { S.post = null; render(); });
     if ((x = $('#f-claim'))) x.addEventListener('submit', startClaim);
     if ((x = $('#b-check'))) x.addEventListener('click', checkBio);
     if ((x = $('#b-copy'))) x.addEventListener('click', function () { try { navigator.clipboard.writeText(S.claim.code); say('Copied ' + S.claim.code + '.'); } catch (e) { say('Copy failed. The code is ' + S.claim.code + '.'); } });
@@ -208,11 +249,32 @@
       });
     });
   }
+  function addForm(pages) {
+    var today = ymd(new Date());
+    return '<form id="f-add" class="hcard hedit" novalidate><h2 style="margin-top:0">Add a meet</h2>'
+      + (pages.length > 1 ? '<label for="a-page">Page</label><select id="a-page">' + pages.map(function (p) { return '<option value="' + esc(p.id || '') + '">@' + esc(p.handle) + '</option>'; }).join('') + '</select>' : '')
+      + '<label for="a-title">Name of the meet</label><input id="a-title" maxlength="120" placeholder="Cars and Coffee at the Shop" aria-invalid="false" required>'
+      + '<label for="a-kind">Kind</label><select id="a-kind"><option value="meet">Meet / cars and coffee</option><option value="drive">Drive / cruise</option><option value="event">Show / event</option></select>'
+      + '<div class="hgrid"><div><label for="a-date">Date</label><input id="a-date" type="date" min="' + today + '" aria-invalid="false" required></div><div><label for="a-start">Starts</label><input id="a-start" type="time" aria-invalid="false" required></div><div><label for="a-end">Ends (optional)</label><input id="a-end" type="time" aria-invalid="false"></div></div>'
+      + '<label for="a-venue">Where (business or place name)</label><input id="a-venue" maxlength="200" placeholder="Next Level Ceramic" autocomplete="off" aria-invalid="false" required>'
+      + '<label for="a-address">Street address (helps us pin it right)</label><input id="a-address" maxlength="200" placeholder="1234 Main St" autocomplete="off">'
+      + '<label for="a-city">City</label><input id="a-city" maxlength="60" placeholder="Round Rock" autocomplete="address-level2">'
+      + '<label for="a-entry">Entry (optional)</label><input id="a-entry" maxlength="60" placeholder="Free, $10 show car…" aria-invalid="false">'
+      + '<label for="a-link">Link to your post or event page (optional)</label><input id="a-link" type="url" maxlength="500" placeholder="https://www.instagram.com/p/…" aria-invalid="false">'
+      + '<p class="mute" style="font-size:15px;margin:10px 0 0">Times are Central. The bot checks the place and that it isn’t already listed, then puts it on the map, usually within a minute.</p>'
+      + '<div class="hrow"><button class="btn" type="submit"' + (S.busy ? ' disabled' : '') + '>Post it</button><button class="btn line" type="button" id="a-cancel">Not now</button></div></form>';
+  }
+  function statLine(m) {
+    var t = S.stats && S.stats[m.id]; if (!t) return '';
+    var bits = [[t.views, 'looked', 'looked'], [t.directions, 'got directions', 'got directions'], [t.calendar, 'added it to a calendar', 'added it to a calendar'], [t.going, 'going', 'going']]
+      .filter(function (b) { return b[0] > 0; }).map(function (b) { return '<b>' + b[0] + '</b> ' + (b[0] === 1 && b[1] === 'looked' ? 'person looked' : b[0] === 1 ? b[1] : (b[1] === 'looked' ? 'people looked' : b[1])); });
+    return '<p class="hstat">' + (bits.length ? bits.join(' · ') : 'No views yet. Share the meet page to get it seen.') + '</p>';
+  }
   function card(m, past) {
     var cancelled = m.status === 'cancelled', editing = S.edit && S.edit.id === m.id;
     var when = fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + fmt(m.starts_at, { hour: 'numeric', minute: '2-digit' }) + (m.ends_at ? '–' + fmt(m.ends_at, { hour: 'numeric', minute: '2-digit' }) : '');
     var h = '<li class="card hmeet"><span class="k">' + esc(when) + (cancelled ? ' · Cancelled' : '') + (m.series ? ' · Repeats' : '') + '</span>'
-      + '<div class="t"><a href="/meets/' + esc(m.slug) + '/">' + esc(m.title) + '</a></div><span class="mute">' + esc(m.venue || '') + (m.entry_fee ? ' · ' + esc(m.entry_fee) : '') + '</span>';
+      + '<div class="t"><a href="/meets/' + esc(m.slug) + '/">' + esc(m.title) + '</a></div><span class="mute">' + esc(m.venue || '') + (m.entry_fee ? ' · ' + esc(m.entry_fee) : '') + '</span>' + statLine(m);
     if (!past && !editing) h += '<div class="hrow">' + (cancelled ? '<button class="btn line" type="button" data-act="restore" data-id="' + m.id + '">Put it back on</button>'
         : '<button class="btn line" type="button" data-act="edit" data-id="' + m.id + '">Edit time or details</button><button class="btn line" type="button" data-act="cancel" data-id="' + m.id + '">Cancel this date</button>') + '</div>';
     if (editing) h += '<form id="f-edit" novalidate class="hedit"><label for="e-title">Title</label><input id="e-title" maxlength="120" value="' + esc(m.title) + '">'

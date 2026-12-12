@@ -189,12 +189,16 @@ function meetPage(m, others, cfg) {
     + (psOf(m) ? `<dt>Rated</dt><dd><b>${esc(psOf(m))}</b><br><span class="mute">Only drivers who checked in at the meet can rate it.</span></dd>` : '')
     + `<dt>Source</dt><dd>${esc(trustOf(m))}<br><span class="mute">Details can change. Check the host’s post before you go.</span></dd>`
     + (m.org ? `<dt>Host</dt><dd>${HUB.host[hostKey(m)] ? `<a href="${HUB.host[hostKey(m)]}">${esc(m.org.name || '')}</a>` : esc(m.org.name || '')}${tick(m)}${m.org.handle ? ` <a href="https://instagram.com/${esc(String(m.org.handle).replace(/^@/, ''))}" rel="noopener">@${esc(String(m.org.handle).replace(/^@/, ''))}</a>` : ''}</dd>` : '')
-    + `</dl>` + (L && !ended && n !== 'cancelled' ? `<div class="btns"><a class="btn" href="${esc(L.apple)}">Apple Maps</a><a class="btn" href="${esc(L.google)}">Google Maps</a><a class="btn" href="${esc(L.waze)}">Waze</a></div>` : '')
+    + `</dl>` + (L && !ended && n !== 'cancelled' ? `<div class="btns"><a class="btn" data-ev="directions" href="${esc(L.apple)}">Apple Maps</a><a class="btn" data-ev="directions" href="${esc(L.google)}">Google Maps</a><a class="btn" data-ev="directions" href="${esc(L.waze)}">Waze</a></div>` : '')
+    + (!ended ? `<div class="btns"><a class="btn line" data-ev="calendar" href="/cal/meet-${String(m.id).slice(0, 8)}.ics" download="${esc(slugify(m.title) || 'car-meet')}.ics">Add to calendar</a></div>` : '')
     + `<div class="btns"><a class="btn line" href="/?meet=${m.id}">See it on the map</a></div><p class="mute" style="font-size:15px;margin:0">Plans change. Latest details live on the host’s post. Don’t use your phone while driving.</p></div>`
     + (HUB.area[areaKey(m)] ? `<p style="margin:22px 0 0"><a href="${HUB.area[areaKey(m)]}">More car meets in ${esc(m.area)} →</a></p>` : '')
     + `<h2>${ended ? 'What’s on next around Austin' : 'More meets around Austin'}</h2><ul class="list">${others.map(o => `<li><a class="card" href="/meets/${o.slug}/"><span class="k">${esc(fmt(o.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(time(o.starts_at))}</span><div class="t">${esc(o.title)}</div><span class="mute">${esc(o.area || '')}</span></a></li>`).join('')}</ul>`
-    + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
+    + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + meetCounter(m) + foot(cfg);
 }
+
+// Anonymous counters for the host's stats on /host/ (Dec 12): a view of this meet page, directions taps, calendar adds. Same random visitor id as the site's page counter; no account, no personal data.
+const meetCounter = m => `<script>(function(){if(!/(^|\\.)petrolmeets\\.com$/.test(location.hostname))return;var K='${KEY}';function ev(n){try{var v=localStorage.getItem('pm-vid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('pm-vid',v)}fetch('${SB}/rest/v1/events',{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:n,meet_id:'${m.id}',visitor:v,device:innerWidth>=900?'desktop':'mobile'})}).catch(function(){})}catch(e){}}ev('meet_view');document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-ev]');if(a)ev(a.getAttribute('data-ev'))})})();</script>`;
 
 // Trust line: who stands behind a listing (promoter / verified host / how many posts we matched).
 const trustOf = m => m.org && m.org.status === 'promoter' ? '★ PetrolMeets Promoter' : m.verified ? '✓ Verified host' : (m.sources || 0) > 1 ? `Matched across ${m.sources} posts` : 'From the host’s post';
@@ -208,7 +212,7 @@ function meetsIndex(all, cfg) {
   const groups = []; list.forEach(m => { const k = day(m.starts_at); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, items: [] }); g.items.push(m); });
   const ld = { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: list.slice(0, 50).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/meets/' + m.slug + '/', name: m.title })) };
   return head({ title: 'Car meets in Austin this week | PetrolMeets', desc: `${list.length} car meets, cruises and car shows around Austin, Texas coming up. Cars & coffee, JDM, Euro, trucks and more.`, path: '/meets/', ld, on: 'meets' })
-    + `<main id="main" tabindex="-1" class="w" style="padding-top:36px"><div class="k">Austin, TX · ${list.length} coming up</div><span class="script">Every car meet in</span><h1 class="mag" style="text-shadow:var(--hs-c)">AUSTIN</h1><div class="btns"><a class="btn" href="/#map">Open the map →</a></div><div class="dash"></div>`
+    + `<main id="main" tabindex="-1" class="w" style="padding-top:36px"><div class="k">Austin, TX · ${list.length} coming up</div><span class="script">Every car meet in</span><h1 class="mag" style="text-shadow:var(--hs-c)">AUSTIN</h1><div class="btns"><a class="btn" href="/#map">Open the map →</a><a class="btn line" href="/calendar/">Add meets to your calendar</a></div><div class="dash"></div>`
     + groups.map(g => `<h2>${esc(g.k)}</h2><ul class="list">${g.items.map(m => { const n = noticeOf(m); return `<li><a class="card" href="/meets/${m.slug}/"><span class="k">${esc(time(m.starts_at))} · ${esc(m.kind === 'drive' ? 'Drive' : m.kind === 'event' ? 'Event' : 'Meet')}${n ? ' · ' + esc(NOTICE[n]) : ''}</span><div class="t">${esc(m.title)}${tick(m)}</div><span class="mute">${esc(m.area || '')}${m.scenes?.length ? ' · ' + esc(m.scenes.join(', ')) : ''} · ${esc(trustOf(m))}</span></a></li>`; }).join('')}</ul>`).join('')
     + (list.length ? '' : '<p>No meets on the map right now. New ones go up every night.</p>')
     + `<h2>Browse</h2><p><a href="/car-meets/this-weekend/">This weekend</a> · <a href="/weekend/">Past weekends</a> · <a href="/car-meets/cars-and-coffee/">Cars and coffee</a>${Object.entries(HUB.scene).map(([k, u]) => ` · <a href="${u}">${esc(SCENE_NAMES[k])} meets</a>`).join('')}${Object.entries(HUB.area).map(([k, u]) => ` · <a href="${u}">${esc(u.split('/')[2].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))}</a>`).join('')}</p>`
@@ -451,7 +455,7 @@ function hubPage({ path, title, desc, kicker, script, h1, intro, up, past, faq, 
       mainEntity: { '@type': 'ItemList', itemListElement: up.slice(0, 30).map((m, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + '/meets/' + m.slug + '/', name: m.title })) } }, crumbs];
   if (faq.length) ld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
   return head({ title, desc, path, ld, on: 'meets', extra: index ? '' : '<meta name="robots" content="noindex,follow">' })
-    + `<main id="main" tabindex="-1" class="w" style="padding-top:36px"><div class="k">${esc(kicker)}</div>${script ? `<span class="script">${esc(script)}</span>` : ''}<h1${script ? ' class="mag" style="text-shadow:var(--hs-c)"' : ''}>${esc(h1)}</h1><p style="max-width:68ch">${esc(intro)}</p><div class="btns"><a class="btn" href="/#map">Open the map →</a><a class="btn line" href="/meets/">Every Austin meet</a></div>`
+    + `<main id="main" tabindex="-1" class="w" style="padding-top:36px"><div class="k">${esc(kicker)}</div>${script ? `<span class="script">${esc(script)}</span>` : ''}<h1${script ? ' class="mag" style="text-shadow:var(--hs-c)"' : ''}>${esc(h1)}</h1><p style="max-width:68ch">${esc(intro)}</p><div class="btns"><a class="btn" href="/#map">Open the map →</a><a class="btn line" href="/meets/">Every Austin meet</a><a class="btn line" href="/calendar/">Add to your calendar</a></div>`
     + `<h2>Coming up</h2>` + (up.length ? `<ul class="list">${up.map(m => cardLi(m)).join('')}</ul>` : `<p class="mute">Nothing on the calendar right now. New meets go up every night, and the weekly email lists them every Thursday.</p>`)
     + (past.length ? `<h2>Recently on PetrolMeets</h2><ul class="list">${past.slice(0, 12).map(m => cardLi(m, true)).join('')}</ul>` : '')
     + (faq.length ? `<section class="faq"><h2>Questions</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>` : '')
@@ -474,7 +478,7 @@ const HOST_CSS = '<style>.hcard{background:var(--card,#fff);border:1px solid var
   + '#host-app label{display:block;font-weight:700;margin:0 0 6px}#host-app input,#host-app select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--well,#fff);color:var(--ink);font-size:16px;font-family:inherit}'
   + '#host-app input:focus-visible,#host-app select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.hrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.hrow .btn{padding:0 18px}'
   + '.hcode{font:800 32px/1.1 ui-monospace,monospace;letter-spacing:2px;margin:4px 0 14px}.herr{color:var(--hot);font-weight:700}.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:44px}'
-  + '.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.hedit label{margin-top:12px}.hmeet .t a{color:inherit}.hdlg{max-width:min(440px,calc(100vw - 32px));border:1px solid var(--rule);border-radius:16px;padding:22px;background:var(--card,#fff);color:var(--ink)}.hdlg::backdrop{background:rgb(0 0 0/.5)}</style>';
+  + '.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.hedit label{margin-top:12px}.hmeet .t a{color:inherit}.hstat{margin:8px 0 0;font-size:16px}.hedit select{margin-bottom:2px}.hdlg{max-width:min(440px,calc(100vw - 32px));border:1px solid var(--rule);border-radius:16px;padding:22px;background:var(--card,#fff);color:var(--ink)}.hdlg::backdrop{background:rgb(0 0 0/.5)}</style>';
 function hostPage(cfg) {
   return head({ title: 'Host tools | PetrolMeets', desc: 'Claim your car meet page on PetrolMeets and keep your meets up to date: change times, cancel a date, see your listings.', path: '/host/', on: 'meets',
     extra: '<meta name="robots" content="noindex,follow">' + HOST_CSS })
@@ -485,6 +489,71 @@ function hostPage(cfg) {
     + `<p class="mute" style="max-width:62ch">Facebook pages and anything else: email <a href="mailto:info@petrolmeets.com?subject=Claim%20my%20page">info@petrolmeets.com</a>. Hosts must follow our <a href="/guidelines/">Community Guidelines</a> and <a href="/terms/">Terms</a>.</p></section></main>`
     + `<script>window.PM_SB='${SB}';window.PM_KEY='${KEY}';window.PM_TS='0x4AAAAAAF0RjU7UN3MiQyv4';</script><script>${readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'host.client.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`
     + foot(cfg);
+}
+
+// ---------- Calendar feeds (Dec 12): subscribe once, and new meets, time changes and cancellations show up in the calendar app ----------
+// /cal/austin.ics (every meet around Austin), /cal/scene-<key>.ics, /cal/host-<key>.ics, and /cal/meet-<id8>.ics (one meet).
+// Rebuilt with the site every hour. Cancelled meets stay in the feed as STATUS:CANCELLED so calendars mark them instead of silently dropping them.
+const icsEsc = v => String(v ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const icsDT = d => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+function icsFold(line) {   // lines over 75 bytes continue on the next line after one space (RFC 5545)
+  const enc = new TextEncoder(), parts = []; let cur = '', n = 0, lim = 75;
+  for (const ch of line) { const b = enc.encode(ch).length;
+    if (n + b > lim) { let carry = ''; if (cur.endsWith('\\')) { carry = '\\'; cur = cur.slice(0, -1); } parts.push(cur); cur = carry; n = carry.length; lim = 74; }   // never split an escape like \, across lines
+    cur += ch; n += b; }
+  parts.push(cur); return parts.join('\r\n ');
+}
+function icsEvent(m) {
+  const n = noticeOf(m), cancelled = n === 'cancelled' || m.status === 'cancelled', url = SITE + '/meets/' + m.slug + '/';
+  const where = m.private ? (m.area || 'Austin area') + ' (private meet: the host shares the spot with approved guests)' : (m.venue && m.address && !String(m.address).toLowerCase().startsWith(String(m.venue).toLowerCase()) ? m.venue + ', ' + m.address : m.address || m.venue || m.area || '');
+  const desc = [n ? NOTICE[n] + (m.notice_note ? ': ' + m.notice_note : '') : '', m.entry ? 'Entry: ' + m.entry : '', m.org ? 'Host: ' + (m.org.name || '@' + String(m.org.handle || '').replace(/^@/, '')) : '',
+    'Details and directions: ' + url, 'Plans change. Check the host’s post before you go.'].filter(Boolean).join('\n');
+  return ['BEGIN:VEVENT', 'UID:' + m.id + '@petrolmeets.com', 'DTSTAMP:' + icsDT(Date.now()), 'LAST-MODIFIED:' + icsDT(m.updated_at || Date.now()),
+    'DTSTART:' + icsDT(m.starts_at), 'DTEND:' + icsDT(endOf(m)), 'SUMMARY:' + icsEsc((cancelled ? 'CANCELED: ' : n ? NOTICE[n] + ': ' : '') + m.title), 'LOCATION:' + icsEsc(where),
+    ...(!m.private && Number.isFinite(+m.lat) && Number.isFinite(+m.lng) ? ['GEO:' + (+m.lat).toFixed(6) + ';' + (+m.lng).toFixed(6)] : []),
+    'DESCRIPTION:' + icsEsc(desc), 'URL:' + url, 'STATUS:' + (cancelled ? 'CANCELLED' : 'CONFIRMED'), 'TRANSP:TRANSPARENT', 'END:VEVENT'];
+}
+function icsCal(name, desc, list) {
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PetrolMeets//Car meets//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsEsc(name), 'X-WR-CALDESC:' + icsEsc(desc),
+    'X-WR-TIMEZONE:America/Chicago', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
+  list.forEach(m => L.push(...icsEvent(m)));
+  L.push('END:VCALENDAR'); return L.map(icsFold).join('\r\n') + '\r\n';
+}
+const FEEDS = [];   // [file, name, desc] for /calendar/
+// Subscribe buttons: Google, Apple (webcal), Outlook, plus copy the link
+function subscribeBtns(file, name, small) {
+  const https = SITE + '/cal/' + file, webcal = https.replace(/^https:/, 'webcal:');
+  return `<div class="btns cal-sub"${small ? ' style="margin-top:8px"' : ''}><a class="btn line" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}" rel="noopener">Google Calendar</a>`
+    + `<a class="btn line" href="${esc(webcal)}">Apple Calendar</a><a class="btn line" href="https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(https)}&amp;name=${encodeURIComponent(name)}" rel="noopener">Outlook</a>`
+    + `<button class="btn line" type="button" data-copy="${esc(https)}">Copy link</button></div>`;
+}
+const CAL_CSS = '<style>.cal-sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}@media(min-width:640px){.cal-sub{grid-template-columns:repeat(4,minmax(0,1fr))}}.cal-sub .btn{justify-content:center;text-align:center;border:0;font:inherit;font-size:16px;font-weight:700;cursor:pointer;padding:0 10px;margin:0}</style>';
+const COPY_JS = CAL_CSS + `<script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-copy]');if(!b)return;var u=b.getAttribute('data-copy'),t=b.textContent;function done(ok){b.textContent=ok?'Copied':'Copy failed';setTimeout(function(){b.textContent=t},1800)}if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){done(true)},function(){done(false)});else done(false)});</script>`;
+function buildCalendars(upcoming, past) {
+  const now = Date.now(), recent = past.concat(upcoming).filter(m => new Date(endOf(m)).getTime() > now - 14 * 864e5);   // keep the last two weeks so a cancelled or just-ended meet doesn't vanish
+  const seen = new Set(), feedList = recent.filter(m => !seen.has(m.id) && seen.add(m.id)).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+  const metro = feedList.filter(inMetro);
+  put('cal/austin.ics', icsCal('Austin car meets · PetrolMeets', 'Every car meet, cruise and car show around Austin, Texas. Updated every hour by PetrolMeets.', metro));
+  FEEDS.push(['austin.ics', 'Every car meet around Austin', 'Cars and coffee, night meets, cruises and shows. The one most people want.']);
+  Object.keys(SCENE_NAMES).forEach(k => {
+    const l = metro.filter(m => (m.scenes || []).some(x => String(x).toLowerCase() === k));
+    put(`cal/scene-${k}.ics`, icsCal(`${SCENE_NAMES[k]} meets in Austin · PetrolMeets`, `${SCENE_NAMES[k]} car meets around Austin, Texas. Updated every hour by PetrolMeets.`, l));
+    FEEDS.push([`scene-${k}.ics`, SCENE_NAMES[k] + ' meets', `Only meets the host lists as ${SCENE_NAMES[k]}.`]);
+  });
+  const hosts = {}; feedList.forEach(m => { const k = hostKey(m); if (k) (hosts[k] = hosts[k] || { org: m.org, list: [] }).list.push(m); });
+  Object.entries(hosts).forEach(([k, h]) => put(`cal/host-${k}.ics`, icsCal(`${h.org.name || '@' + h.org.handle} · PetrolMeets`, `Car meets hosted by ${h.org.name || '@' + h.org.handle}. Updated every hour by PetrolMeets.`, h.list)));
+  feedList.forEach(m => put(`cal/meet-${String(m.id).slice(0, 8)}.ics`, icsCal(m.title + ' · PetrolMeets', meetDesc(m), [m])));
+  return Object.keys(hosts);
+}
+function calendarPage(cfg) {
+  return head({ title: 'Car meet calendars to subscribe to | PetrolMeets', desc: 'Add Austin car meets to Google Calendar, Apple Calendar or Outlook. Subscribe once and new meets, time changes and cancellations show up on their own.', path: '/calendar/', on: 'meets' })
+    + `<main id="main" tabindex="-1" class="w" style="padding-top:36px;max-width:860px"><div class="k">Calendars</div><h1>Car meets in your calendar</h1>`
+    + `<p style="max-width:66ch">Subscribe once. New meets show up on their own, and if a host changes the time or cancels, your calendar updates too. Calendar apps check for changes every few hours.</p>`
+    + FEEDS.map(([f, n, d], i) => `<section class="card" style="margin:${i ? 14 : 22}px 0 0"><h2 style="margin:0 0 4px;font-size:22px">${esc(n)}</h2><p class="mute" style="margin:0">${esc(d)}</p>${subscribeBtns(f, n.replace(/^Every car meet around Austin$/, 'Austin car meets') + ' · PetrolMeets', true)}</section>`).join('')
+    + `<h2>Follow one host</h2><p style="max-width:66ch">Every host page has its own calendar. Find the host in the <a href="/meets/">meet list</a>, open their page and tap <b>Subscribe</b>.</p>`
+    + `<h2>Just one meet?</h2><p style="max-width:66ch">Open the meet and tap <b>Add to calendar</b>.</p>`
+    + `<p class="mute" style="max-width:66ch;margin-top:28px">On a phone, “Apple Calendar” opens the Calendar app. On a computer without it, use “Copy link” and paste the link into your calendar’s “subscribe” or “from URL” option.</p></main>`
+    + COPY_JS + foot(cfg);
 }
 
 function buildRecaps(upcoming, past, cfg) {
@@ -570,6 +639,7 @@ function buildHubs(upcoming, past, cfg) {
       + `<p>${ig ? `<a href="https://www.instagram.com/${esc(ig)}/" rel="noopener">@${esc(ig)} on Instagram</a>` : ''}${sc.length ? (ig ? ' · ' : '') + esc(sc.join(', ')) : ''}</p>`
       + (psOf(h.list[0]) && h.list[0].host_score != null ? `<p><b>Host PetrolScore ${esc(h.list[0].host_score)}</b> <span class="mute">(${esc(h.list[0].host_ratings)} ratings from drivers who checked in)</span></p>` : '')
       + `<h2>Coming up</h2>` + (upl.length ? `<ul class="list">${upl.map(m => cardLi(m)).join('')}</ul>` : `<p class="mute">No meets on the calendar right now.</p>`)
+      + (calHosts.has(k) ? `<section class="card" style="margin-top:22px"><b style="font-size:19px">Add ${esc(o.name || 'this host')} to your calendar</b><p class="mute" style="margin:6px 0 0">Subscribe once. New dates, time changes and cancellations show up on their own.</p>${subscribeBtns('host-' + k + '.ics', (o.name || '@' + ig) + ' · PetrolMeets')}</section>` + COPY_JS : '')
       + (p.length ? `<h2>Past meets</h2><ul class="list">${p.slice(0, 20).map(m => cardLi(m, true)).join('')}</ul>` : '')
       + `<section class="card" style="margin-top:32px"><b style="font-size:19px">Run ${esc(o.name || 'this crew')}?</b><p class="mute" style="margin:6px 0 12px">Claim this page to update your meets yourself: change a time, cancel a date, fix the details.</p><p style="margin:0 0 16px"><a class="btn" href="/host/${ig ? '?h=' + encodeURIComponent(ig) : ''}">Claim this page →</a></p>`
       + `<label for="pm-badge" style="font-weight:700">Add this link to your website or link in bio</label><textarea id="pm-badge" readonly rows="2" style="width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--rule);background:var(--well);color:var(--ink);font:15px ui-monospace,monospace" onclick="this.select()">${esc(snippet)}</textarea></section>`
@@ -681,7 +751,8 @@ for (let i = 0; i < upcoming.length; i += 10) await Promise.all(upcoming.slice(i
 console.log(`meets ${meets.length} (upcoming ${upcoming.length}) · posts ${posts.length} · magazine issues ${(magRaw && magRaw.issues || []).length}`);
 
 const editorial = posts.filter(p => !p.sponsor), sponsoredPosts = posts.filter(p => p.sponsor);
-for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts', 'legal', 'accessibility', 'cookies', 'copyright', 'advertising-policy', 'ratings-policy', 'safety', 'weekend', 'host']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
+for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts', 'legal', 'accessibility', 'cookies', 'copyright', 'advertising-policy', 'ratings-policy', 'safety', 'weekend', 'host', 'cal', 'calendar']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
+const calHosts = new Set(buildCalendars(upcoming, past));
 const hubs = buildHubs(upcoming, past, cfg).concat(buildRecaps(upcoming, past, cfg));
 put('meets/index.html', meetsIndex(upcoming, cfg));
 for (const m of past) put('meets/' + m.slug + '/index.html', meetPage(m, upcoming.filter(o => inMetro(o) && o.status !== 'cancelled').slice(0, 6), cfg));
@@ -706,6 +777,7 @@ put('advertise/index.html', advertisePage(cfg));
 for (const pol of POLICIES) put(pol.path.slice(1) + 'index.html', policyPage(pol, cfg));
 put('legal/index.html', legalHub(cfg));
 put('host/index.html', hostPage(cfg));
+put('calendar/index.html', calendarPage(cfg));
 put('news/preview/index.html', magPreview(cfg));
 const magIssues = (magRaw && magRaw.issues) || [], magPosts = {};
 posts.forEach(p => { magPosts[p.slug] = p; });
@@ -714,7 +786,7 @@ magIssues.forEach(is => put('news/' + is.slug + '/index.html', issuePage(is, mag
 put('rss.xml', rss('PetrolMeets Magazine', SITE + '/news/', 'Meet recaps, builds, guides and news from the Austin car scene.', posts.slice(0, 30).map(p => ({ title: (p.sponsor ? 'Sponsored: ' : '') + p.title, link: SITE + postUrl(p), date: p.published_at, desc: p.dek || '' })), SITE + '/rss.xml'));
 put('meets/rss.xml', rss('PetrolMeets: upcoming Austin car meets', SITE + '/meets/', 'Car meets, cruises and shows around Austin.', upcoming.slice(0, 60).map(m => ({ title: (noticeOf(m) ? NOTICE[noticeOf(m)] + ': ' : '') + m.title + ' · ' + fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }), link: SITE + '/meets/' + m.slug + '/', date: m.updated_at || m.starts_at, desc: meetDesc(m) })), SITE + '/meets/rss.xml'));
 
-const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'daily', '0.8'], ['/advertise/', 'weekly', '0.5'], ['/terms/', 'monthly', '0.2'], ['/privacy/', 'monthly', '0.2'], ['/guidelines/', 'monthly', '0.2'], ['/legal/', 'monthly', '0.2'], ['/accessibility/', 'monthly', '0.3'], ['/cookies/', 'monthly', '0.2'], ['/copyright/', 'monthly', '0.2'], ['/advertising-policy/', 'monthly', '0.2'], ['/ratings-policy/', 'monthly', '0.2'], ['/safety/', 'monthly', '0.3']].concat(sponsoredPosts.length ? [['/sponsored/', 'weekly', '0.4']] : [])
+const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'daily', '0.8'], ['/advertise/', 'weekly', '0.5'], ['/terms/', 'monthly', '0.2'], ['/privacy/', 'monthly', '0.2'], ['/guidelines/', 'monthly', '0.2'], ['/legal/', 'monthly', '0.2'], ['/accessibility/', 'monthly', '0.3'], ['/cookies/', 'monthly', '0.2'], ['/copyright/', 'monthly', '0.2'], ['/advertising-policy/', 'monthly', '0.2'], ['/ratings-policy/', 'monthly', '0.2'], ['/safety/', 'monthly', '0.3'], ['/calendar/', 'weekly', '0.5']].concat(sponsoredPosts.length ? [['/sponsored/', 'weekly', '0.4']] : [])
   .map(([u, f, p]) => `<url><loc>${SITE}${u}</loc><changefreq>${f}</changefreq><priority>${p}</priority></url>`)
   .concat(hubs.filter(h => h.index).map(h => `<url><loc>${SITE}${h.path}</loc><changefreq>daily</changefreq><priority>${h.path.startsWith('/hosts/') ? '0.5' : '0.8'}</priority></url>`))
   .concat(upcoming.map(m => `<url><loc>${SITE}/meets/${m.slug}/</loc><lastmod>${iso(m.updated_at || m.starts_at)}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>`))

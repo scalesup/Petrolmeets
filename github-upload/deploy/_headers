@@ -38,3 +38,8 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /og.png
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# Calendar feeds (Dec 12): /cal/*.ics are webcal subscriptions rebuilt every hour, so calendars get time changes and cancellations.
+/cal/*
+  Content-Type: text/calendar; charset=utf-8
+  Cache-Control: public, max-age=900
+  Access-Control-Allow-Origin: *
