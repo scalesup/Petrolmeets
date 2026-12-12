@@ -557,7 +557,7 @@ const POLICIES = [
 <h2>Formal copyright notices (DMCA)</h2>
 <p>Send a written notice to our designated agent that includes:</p>
 <ul><li>Your physical or electronic signature</li><li>The work you say is infringed</li><li>The material on PetrolMeets and its link</li><li>Your name, address, phone and email</li><li>A statement that you believe in good faith the use isn’t authorised by you, your agent or the law</li><li>A statement, under penalty of perjury, that your notice is accurate and that you own the copyright or are authorised to act for the owner</li></ul>
-<p><b>Designated copyright agent:</b> PetrolMeets LLC, Attn: Copyright Agent, 4228 Rimrock Rose Ln, Georgetown, TX 78628 · ${MAILTO('Copyright notice')}</p>
+<p><b>Designated copyright agent:</b> Copyright Agent, PetrolMeets LLC, 4228 Rimrock Rose Ln, Georgetown, TX 78628 · Phone: <a href="tel:+15126775714">(512) 677-5714</a> · Email: ${MAILTO('Copyright notice')}</p>
 <h2>What happens next</h2>
 <p>We remove or disable the material promptly and tell the person who posted it. If your content was removed and you believe that was a mistake, you can send a counter-notice as described in section 14 of our <a href="/terms/">Terms of Service</a>. Accounts that repeatedly infringe are closed.</p>
 <p>Sending a false notice or counter-notice can make you liable for damages, so please be sure before you send one.</p>` },
