@@ -11,6 +11,9 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function save() { try { S.sess ? localStorage.setItem('pm-host', JSON.stringify(S.sess)) : localStorage.removeItem('pm-host'); } catch (e) {} }
   function say(m, err) { S.msg = m || ''; S.err = !!err; render(); }
+  // A field-level error: show the message, mark the field invalid and point it at the message, then focus it so a screen reader reads both
+  function bad(sel, m) { say(m, true); var el = $(sel); if (!el) return; el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'host-msg'); el.focus();
+    el.addEventListener('input', function f() { el.setAttribute('aria-invalid', 'false'); el.removeAttribute('aria-describedby'); el.removeEventListener('input', f); }); }
   function fmt(d, o) { return new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: TZ }, o)).format(new Date(d)); }
   function ymd(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(d)); }
   function hm(d) { return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(d)); }
@@ -58,7 +61,7 @@
   async function sendCode(e) {
     e.preventDefault(); if (S.busy) return;
     var email = ($('#h-email').value || '').trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say('Enter a valid email address.', true);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad('#h-email', 'Enter a valid email address.');
     S.busy = true; S.email = email; say('Sending…');
     try {
       try { var g = await api('/rest/v1/rpc/auth_code_gate', { p_target: email }); if (g && g.ok === false) { S.busy = false; return say('Please wait ' + (g.wait || 60) + ' seconds before asking for another code.', true); } } catch (x) {}
@@ -71,7 +74,7 @@
   async function verify(e) {
     e.preventDefault(); if (S.busy) return;
     var token = ($('#h-code').value || '').replace(/\D/g, '');
-    if (token.length < 6) return say('Enter the 6-digit code from the email.', true);
+    if (token.length < 6) return bad('#h-code', 'Enter the 6-digit code from the email.');
     S.busy = true; say('Signing in…');
     try {
       var j = await api('/auth/v1/verify', { type: 'email', email: S.email, token: token });
@@ -87,7 +90,7 @@
   async function startClaim(e) {
     e.preventDefault(); if (S.busy) return;
     var plat = $('#h-plat').value, handle = ($('#h-handle').value || '').trim().replace(/^@/, '');
-    if (!/^[A-Za-z0-9._-]{2,60}$/.test(handle)) return say('Enter the page name, like @yourcrew.', true);
+    if (!/^[A-Za-z0-9._-]{2,60}$/.test(handle)) return bad('#h-handle', 'Enter the page name, like @yourcrew.');
     S.busy = true; say('Starting…');
     try { var c = await rpc('start_claim', { p_meet: null, p_platform: plat, p_handle: handle }); S.busy = false; S.claim = c; S.msg = ''; if (c.status === 'verified') return load(); render(); }
     catch (x) {
@@ -111,7 +114,7 @@
   async function saveEdit(e) {
     e.preventDefault(); if (S.busy) return;
     var m = S.edit, d = $('#e-date').value, st = $('#e-start').value, en = $('#e-end').value, title = $('#e-title').value.trim(), fee = $('#e-fee').value.trim();
-    if (!d || !st) return say('Pick a date and a start time.', true);
+    if (!d || !st) return bad(d ? '#e-start' : '#e-date', 'Pick a date and a start time.');
     var starts = ctISO(d, st), ends = en ? ctISO(en < st ? ymd(new Date(Date.parse(d + 'T12:00:00Z') + 864e5)) : d, en) : '';
     S.busy = true; say('Saving…');
     try {
@@ -119,13 +122,13 @@
       S.busy = false;
       var E = { ok: '', locked: 'This meet can’t be edited anymore.', forbidden: 'This isn’t one of your meets.', not_live: 'Only live meets can be edited.', title: 'The title needs 3 to 120 characters.',
         time: 'That start time doesn’t work. Pick a time from now up to a year out.', end: 'The end time must be after the start, and within 24 hours.', blocked: 'That text isn’t allowed. Try different wording.' };
-      if (r !== 'ok') return say(E[r] || 'Couldn’t save (' + r + ').', true);
+      if (r !== 'ok') return r === 'title' ? bad('#e-title', E[r]) : r === 'time' ? bad('#e-start', E[r]) : r === 'end' ? bad('#e-end', E[r]) : say(E[r] || 'Couldn’t save (' + r + ').', true);
       S.edit = null; say('Saved. The meet page and the map update within the hour.'); load();
     } catch (x) { S.busy = false; say('Couldn’t save: ' + x.message, true); }
   }
   async function setStatus(m, action) {
     if (S.busy) return;
-    if (action === 'cancel' && !confirm('Cancel “' + m.title + '” on ' + fmt(m.starts_at, { weekday: 'long', month: 'long', day: 'numeric' }) + '? It stays on the map marked as cancelled so people know.')) return;
+    if (action === 'cancel' && !(await ask('Cancel “' + m.title + '” on ' + fmt(m.starts_at, { weekday: 'long', month: 'long', day: 'numeric' }) + '?', 'It stays on the map marked as cancelled so people know. You can put it back on later.', 'Cancel this date', 'Keep it'))) return;
     S.busy = true; say(action === 'cancel' ? 'Cancelling…' : 'Restoring…');
     try {
       var r = await rpc('host_set_meet_status', { p_meet: m.id, p_action: action, p_series: false });
@@ -133,6 +136,16 @@
       if (r !== 'ok') return say(r === 'past' ? 'That date has passed.' : 'Couldn’t update (' + r + ').', true);
       say(action === 'cancel' ? 'Cancelled. People who saved it get told.' : 'Back on.'); load();
     } catch (x) { S.busy = false; say('Couldn’t update: ' + x.message, true); }
+  }
+  // Confirm in a modal <dialog>: Esc and the phone's back gesture close it, focus returns to the button that opened it
+  function ask(title, body, yes, no) {
+    return new Promise(function (res) {
+      var d = document.createElement('dialog'), back = document.activeElement; d.className = 'hdlg'; d.setAttribute('aria-labelledby', 'hdlg-t');
+      d.innerHTML = '<h2 id="hdlg-t" style="margin-top:0">' + esc(title) + '</h2><p>' + esc(body) + '</p><div class="hrow"><button class="btn" type="button" value="yes">' + esc(yes) + '</button><button class="btn line" type="button" value="no">' + esc(no) + '</button></div>';
+      d.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) d.close(b.value); });
+      d.addEventListener('close', function () { var ok = d.returnValue === 'yes'; d.remove(); if (back && back.focus) back.focus(); res(ok); });
+      document.body.appendChild(d); d.showModal(); d.querySelector('[value=no]').focus();
+    });
   }
   async function signOut() {
     try { if (S.sess) await fetch(SB + '/auth/v1/logout', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + S.sess.access } }); } catch (e) {}
@@ -144,9 +157,9 @@
     var msg = '<p id="host-msg" role="status" aria-live="polite" class="' + (S.err ? 'herr' : 'mute') + '" style="min-height:24px;margin:12px 0 0">' + esc(S.msg) + '</p>';
     if (!S.sess) {
       h += S.step === 'code'
-        ? '<form id="f-code" class="hcard" novalidate><label for="h-code"><b>Enter the code</b></label><input id="h-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-digit code" required>'
+        ? '<form id="f-code" class="hcard" novalidate><label for="h-code"><b>Enter the code</b></label><input id="h-code" name="code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" maxlength="8" placeholder="6-digit code" required aria-invalid="false">'
           + '<div class="hrow"><button class="btn" type="submit"' + (S.busy ? ' disabled' : '') + '>Sign in</button><button class="btn line" type="button" id="b-back">Use a different email</button></div></form>'
-        : '<form id="f-email" class="hcard" novalidate><label for="h-email"><b>Your email</b></label><input id="h-email" type="email" autocomplete="email" placeholder="you@example.com" required value="' + esc(S.email) + '">'
+        : '<form id="f-email" class="hcard" novalidate><label for="h-email"><b>Your email</b></label><input id="h-email" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="send" placeholder="you@example.com" required aria-invalid="false" value="' + esc(S.email) + '">'
           + '<p class="mute" style="font-size:15px;margin:6px 0 0">We’ll email you a 6-digit code. No password. New here? This makes your account.</p>'
           + '<div class="hrow"><button class="btn" type="submit"' + (S.busy ? ' disabled' : '') + '>Email me a code</button></div></form>';
       app.innerHTML = h + msg + '<div id="host-ts"></div>';
@@ -170,7 +183,7 @@
     } else {
       h += '<details class="hcard"' + (d.pages.length ? '' : ' open') + '><summary><b>' + (d.pages.length ? 'Claim another page' : 'Claim your page') + '</b></summary>'
         + '<form id="f-claim" novalidate style="margin-top:12px"><label for="h-plat">Where you post</label><select id="h-plat"><option value="IG">Instagram</option><option value="TT">TikTok</option><option value="FB">Facebook</option></select>'
-        + '<label for="h-handle" style="margin-top:12px">Your page name</label><input id="h-handle" autocomplete="off" placeholder="@yourcrew" value="' + esc(qh) + '">'
+        + '<label for="h-handle" style="margin-top:12px">Your page name</label><input id="h-handle" name="handle" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="@yourcrew" aria-invalid="false" value="' + esc(qh) + '">'
         + '<div class="hrow"><button class="btn" type="submit"' + (S.busy ? ' disabled' : '') + '>Get my code</button></div></form></details>';
     }
     // Meets

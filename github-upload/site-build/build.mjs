@@ -474,7 +474,7 @@ const HOST_CSS = '<style>.hcard{background:var(--card,#fff);border:1px solid var
   + '#host-app label{display:block;font-weight:700;margin:0 0 6px}#host-app input,#host-app select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--well,#fff);color:var(--ink);font-size:16px;font-family:inherit}'
   + '#host-app input:focus-visible,#host-app select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.hrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.hrow .btn{padding:0 18px}'
   + '.hcode{font:800 32px/1.1 ui-monospace,monospace;letter-spacing:2px;margin:4px 0 14px}.herr{color:var(--hot);font-weight:700}.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:44px}'
-  + '.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.hedit label{margin-top:12px}.hmeet .t a{color:inherit}</style>';
+  + '.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.hedit label{margin-top:12px}.hmeet .t a{color:inherit}.hdlg{max-width:min(440px,calc(100vw - 32px));border:1px solid var(--rule);border-radius:16px;padding:22px;background:var(--card,#fff);color:var(--ink)}.hdlg::backdrop{background:rgb(0 0 0/.5)}</style>';
 function hostPage(cfg) {
   return head({ title: 'Host tools | PetrolMeets', desc: 'Claim your car meet page on PetrolMeets and keep your meets up to date: change times, cancel a date, see your listings.', path: '/host/', on: 'meets',
     extra: '<meta name="robots" content="noindex,follow">' + HOST_CSS })
