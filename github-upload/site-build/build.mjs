@@ -663,7 +663,7 @@ for (let i = 0; i < upcoming.length; i += 10) await Promise.all(upcoming.slice(i
 console.log(`meets ${meets.length} (upcoming ${upcoming.length}) · posts ${posts.length} · magazine issues ${(magRaw && magRaw.issues || []).length}`);
 
 const editorial = posts.filter(p => !p.sponsor), sponsoredPosts = posts.filter(p => p.sponsor);
-for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts', 'legal', 'accessibility', 'cookies', 'copyright', 'advertising-policy', 'ratings-policy', 'safety']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
+for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts', 'legal', 'accessibility', 'cookies', 'copyright', 'advertising-policy', 'ratings-policy', 'safety', 'weekend']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
 const hubs = buildHubs(upcoming, past, cfg).concat(buildRecaps(upcoming, past, cfg));
 put('meets/index.html', meetsIndex(upcoming, cfg));
 for (const m of past) put('meets/' + m.slug + '/index.html', meetPage(m, upcoming.filter(o => inMetro(o) && o.status !== 'cancelled').slice(0, 6), cfg));
@@ -702,7 +702,7 @@ const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'd
   .concat(((magRaw && magRaw.issues) || []).map(is => `<url><loc>${SITE}/news/${is.slug}/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`))
   .concat(posts.map(p => `<url><loc>${SITE}${postUrl(p)}</loc><lastmod>${iso(p.updated_at || p.published_at)}</lastmod><priority>0.6</priority></url>`));
 put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
-put('robots.txt', `User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /admin/\nDisallow: /go/\nDisallow: /meets/missing/\nDisallow: /news/preview/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+put('robots.txt', `User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /admin/\nDisallow: /go/\nDisallow: /meets/missing/\nDisallow: /news/preview/\nDisallow: /health.json\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 // Homepage: structured data + a plain list of meets/posts for crawlers, then unpack every page (see unbundle.mjs).
 const desc = 'Car meets, cruises and car shows in Austin, Texas this week. Cars & coffee, JDM, Euro, trucks and more.';
@@ -714,6 +714,36 @@ unbundle(ROOT, { seo: {
   head: `<link rel="alternate" type="application/rss+xml" title="PetrolMeets News" href="${SITE}/rss.xml"><script type="application/ld+json">${JSON.stringify(ldSite).replace(/</g, '\\u003c')}</script>`,
   body: '<noscript>' + seoBody.replace(/<!--\/?pm-seo-->/g, '') + '</noscript>',
 } });
+// ---------- site health (Dec 12): every build checks what Google reads, and writes /health.json for the weekly bot report ----------
+// Checks each sitemap URL: the page exists, isn't noindex, and its JSON-LD parses. Meet pages also get Google's Event checks
+// (name, startDate, location with an address, endDate after startDate, image, eventStatus, organizer, description).
+{
+  const sm = readFileSync(join(ROOT, 'sitemap.xml'), 'utf8'), locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x => x[1]);
+  const errors = [], warnings = []; let events = 0;
+  for (const u of locs) {
+    const rel = u.replace(SITE, '').replace(/^\//, ''), f = join(ROOT, rel.endsWith('/') || rel === '' ? rel + 'index.html' : rel);
+    if (!existsSync(f)) { errors.push({ url: u, problem: 'in the sitemap but the page is missing' }); continue; }
+    const html = readFileSync(f, 'utf8');
+    if (/<meta name="robots" content="noindex/.test(html)) errors.push({ url: u, problem: 'in the sitemap but marked noindex' });
+    for (const [, raw] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      let j; try { j = JSON.parse(raw); } catch (e) { errors.push({ url: u, problem: 'structured data is not valid JSON' }); continue; }
+      for (const ev of [].concat(j['@graph'] || j).filter(x => x && x['@type'] === 'Event')) {
+        events++;
+        const loc = ev.location || {}, ad = loc.address || {};
+        const miss = ['name', 'startDate'].filter(k => !ev[k]);
+        if (!loc.name) miss.push('location.name');
+        if (!(ad.streetAddress || ad.addressLocality)) miss.push('location.address');
+        if (miss.length) errors.push({ url: u, problem: 'Event is missing ' + miss.join(', ') });
+        if (ev.endDate && ev.startDate && new Date(ev.endDate) < new Date(ev.startDate)) errors.push({ url: u, problem: 'Event ends before it starts' });
+        const rec = ['endDate', 'image', 'eventStatus', 'organizer', 'description'].filter(k => !ev[k]);
+        if (rec.length) warnings.push({ url: u, problem: 'Event is missing recommended ' + rec.join(', ') });
+      }
+    }
+  }
+  put('health.json', JSON.stringify({ built_at: new Date().toISOString(), pages: locs.length, events, errors: errors.slice(0, 50), error_count: errors.length,
+    warnings: warnings.slice(0, 20), warning_count: warnings.length }, null, 1));
+  console.log('health', locs.length, 'pages', events, 'events', errors.length, 'errors', warnings.length, 'warnings');
+}
 const INDEXNOW_KEY = '6f1d2c9a8b7e4f30a5c1d9e2b4f7a683';
 put(INDEXNOW_KEY + '.txt', INDEXNOW_KEY);
 if (process.env.CONTEXT === 'production') {
