@@ -469,6 +469,24 @@ function faqFor(place, list, up) {
 }
 // ---------- weekend recaps (SEO): /weekend/<saturday>/ — what happened around Austin each Fri–Sun, plus /weekend/ ----------
 // Fresh, factual pages every week with no outreach. A weekend page is indexed once it has 3+ meets.
+// ---------- /host/: host tools on the website (Dec 12). Sign in with an email code, claim your page, manage your meets. ----------
+const HOST_CSS = '<style>.hcard{background:var(--card,#fff);border:1px solid var(--rule);border-radius:16px;padding:18px;margin:0 0 16px}.hcard summary{cursor:pointer;min-height:44px;display:flex;align-items:center}'
+  + '#host-app label{display:block;font-weight:700;margin:0 0 6px}#host-app input,#host-app select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--well,#fff);color:var(--ink);font-size:16px;font-family:inherit}'
+  + '#host-app input:focus-visible,#host-app select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.hrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.hrow .btn{padding:0 18px}'
+  + '.hcode{font:800 32px/1.1 ui-monospace,monospace;letter-spacing:2px;margin:4px 0 14px}.herr{color:var(--hot);font-weight:700}.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:44px}'
+  + '.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}.hedit label{margin-top:12px}.hmeet .t a{color:inherit}</style>';
+function hostPage(cfg) {
+  return head({ title: 'Host tools | PetrolMeets', desc: 'Claim your car meet page on PetrolMeets and keep your meets up to date: change times, cancel a date, see your listings.', path: '/host/', on: 'meets',
+    extra: '<meta name="robots" content="noindex,follow">' + HOST_CSS })
+    + `<main id="main" tabindex="-1" class="w" style="padding-top:36px;max-width:760px"><div class="k">For hosts</div><h1>Host tools</h1>`
+    + `<p style="max-width:62ch">Run a car meet, cruise or show? Claim your page to fix a time, cancel a date or update your details yourself. The changes show on PetrolMeets within the hour.</p>`
+    + `<div id="host-app"><noscript><p>Host tools need JavaScript. You can also email <a href="mailto:info@petrolmeets.com">info@petrolmeets.com</a>.</p></noscript></div>`
+    + `<section style="margin-top:34px"><h2>How claiming works</h2><ol style="padding-left:22px;max-width:62ch"><li>Sign in with your email. We send a 6-digit code, no password.</li><li>Enter your Instagram or TikTok page and put the code we give you in your bio.</li><li>Tap <b>Check my bio</b>. Once it matches, the page is yours and you can take the code out.</li></ol>`
+    + `<p class="mute" style="max-width:62ch">Facebook pages and anything else: email <a href="mailto:info@petrolmeets.com?subject=Claim%20my%20page">info@petrolmeets.com</a>. Hosts must follow our <a href="/guidelines/">Community Guidelines</a> and <a href="/terms/">Terms</a>.</p></section></main>`
+    + `<script>window.PM_SB='${SB}';window.PM_KEY='${KEY}';window.PM_TS='0x4AAAAAAF0RjU7UN3MiQyv4';</script><script>${readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'host.client.js'), 'utf8').replace(/<\/script/gi, '<\\/script')}</script>`
+    + foot(cfg);
+}
+
 function buildRecaps(upcoming, past, cfg) {
   const made = [], ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(d));   // YYYY-MM-DD
   const satOf = d => { const w = fmt(d, { weekday: 'short' }), t = new Date(d).getTime(); return w === 'Fri' ? ymd(t + 864e5) : w === 'Sat' ? ymd(t) : w === 'Sun' ? ymd(t - 864e5) : null; };
@@ -553,7 +571,7 @@ function buildHubs(upcoming, past, cfg) {
       + (psOf(h.list[0]) && h.list[0].host_score != null ? `<p><b>Host PetrolScore ${esc(h.list[0].host_score)}</b> <span class="mute">(${esc(h.list[0].host_ratings)} ratings from drivers who checked in)</span></p>` : '')
       + `<h2>Coming up</h2>` + (upl.length ? `<ul class="list">${upl.map(m => cardLi(m)).join('')}</ul>` : `<p class="mute">No meets on the calendar right now.</p>`)
       + (p.length ? `<h2>Past meets</h2><ul class="list">${p.slice(0, 20).map(m => cardLi(m, true)).join('')}</ul>` : '')
-      + `<section class="card" style="margin-top:32px"><b style="font-size:19px">Run ${esc(o.name || 'this crew')}?</b><p class="mute" style="margin:6px 0 12px">Claim this page to post meets yourself, update them, and see who’s going. Email <a href="mailto:info@petrolmeets.com?subject=${encodeURIComponent('Claim ' + (o.name || ig) + ' on PetrolMeets')}">info@petrolmeets.com</a>.</p>`
+      + `<section class="card" style="margin-top:32px"><b style="font-size:19px">Run ${esc(o.name || 'this crew')}?</b><p class="mute" style="margin:6px 0 12px">Claim this page to update your meets yourself: change a time, cancel a date, fix the details.</p><p style="margin:0 0 16px"><a class="btn" href="/host/${ig ? '?h=' + encodeURIComponent(ig) : ''}">Claim this page →</a></p>`
       + `<label for="pm-badge" style="font-weight:700">Add this link to your website or link in bio</label><textarea id="pm-badge" readonly rows="2" style="width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--rule);background:var(--well);color:var(--ink);font:15px ui-monospace,monospace" onclick="this.select()">${esc(snippet)}</textarea></section>`
       + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg));
     made.push({ path, upcoming: upl.length, index: idx });
@@ -663,7 +681,7 @@ for (let i = 0; i < upcoming.length; i += 10) await Promise.all(upcoming.slice(i
 console.log(`meets ${meets.length} (upcoming ${upcoming.length}) · posts ${posts.length} · magazine issues ${(magRaw && magRaw.issues || []).length}`);
 
 const editorial = posts.filter(p => !p.sponsor), sponsoredPosts = posts.filter(p => p.sponsor);
-for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts', 'legal', 'accessibility', 'cookies', 'copyright', 'advertising-policy', 'ratings-policy', 'safety', 'weekend']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
+for (const d of ['meets', 'news', 'sponsored', 'car-meets', 'hosts', 'legal', 'accessibility', 'cookies', 'copyright', 'advertising-policy', 'ratings-policy', 'safety', 'weekend', 'host']) { const p = join(ROOT, d); if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
 const hubs = buildHubs(upcoming, past, cfg).concat(buildRecaps(upcoming, past, cfg));
 put('meets/index.html', meetsIndex(upcoming, cfg));
 for (const m of past) put('meets/' + m.slug + '/index.html', meetPage(m, upcoming.filter(o => inMetro(o) && o.status !== 'cancelled').slice(0, 6), cfg));
@@ -687,6 +705,7 @@ put('llms.txt', llms(upcoming, posts, hubs));
 put('advertise/index.html', advertisePage(cfg));
 for (const pol of POLICIES) put(pol.path.slice(1) + 'index.html', policyPage(pol, cfg));
 put('legal/index.html', legalHub(cfg));
+put('host/index.html', hostPage(cfg));
 put('news/preview/index.html', magPreview(cfg));
 const magIssues = (magRaw && magRaw.issues) || [], magPosts = {};
 posts.forEach(p => { magPosts[p.slug] = p; });
@@ -702,7 +721,7 @@ const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'd
   .concat(((magRaw && magRaw.issues) || []).map(is => `<url><loc>${SITE}/news/${is.slug}/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`))
   .concat(posts.map(p => `<url><loc>${SITE}${postUrl(p)}</loc><lastmod>${iso(p.updated_at || p.published_at)}</lastmod><priority>0.6</priority></url>`));
 put('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
-put('robots.txt', `User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /admin/\nDisallow: /go/\nDisallow: /meets/missing/\nDisallow: /news/preview/\nDisallow: /health.json\n\nSitemap: ${SITE}/sitemap.xml\n`);
+put('robots.txt', `User-agent: *\nAllow: /\nDisallow: /app/\nDisallow: /admin/\nDisallow: /go/\nDisallow: /meets/missing/\nDisallow: /news/preview/\nDisallow: /health.json\nDisallow: /host/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 // Homepage: structured data + a plain list of meets/posts for crawlers, then unpack every page (see unbundle.mjs).
 const desc = 'Car meets, cruises and car shows in Austin, Texas this week. Cars & coffee, JDM, Euro, trucks and more.';
