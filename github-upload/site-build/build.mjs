@@ -164,9 +164,10 @@ const appLinks = m => ({ apple: `https://maps.apple.com/?daddr=${m.lat},${m.lng}
 
 function meetPage(m, others, cfg) {
   const path = '/meets/' + m.slug + '/', n = noticeOf(m), ended = new Date(endOf(m)) < new Date(), far = !inMetro(m), free = freeOf(m);
+  const shareImg = m.private ? SITE + '/og.png' : `${SB}/functions/v1/og?m=${m.id}`;   // per-meet share card (Supabase 'og' function), Dec 11
   const status = { cancelled: 'EventCancelled', postponed: 'EventPostponed' }[n] || 'EventScheduled';
   const ld = { '@context': 'https://schema.org', '@type': 'Event', name: m.title, startDate: iso(m.starts_at), endDate: iso(endOf(m)),
-    eventStatus: 'https://schema.org/' + status, eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', url: SITE + path, image: [SITE + '/og.png'],
+    eventStatus: 'https://schema.org/' + status, eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', url: SITE + path, image: [shareImg, SITE + '/og.png'],
     description: meetDesc(m),
     location: { '@type': 'Place', name: m.private ? (m.area || 'Austin area') : (m.venue || m.address || m.area), address: m.private ? { '@type': 'PostalAddress', addressLocality: m.area, addressRegion: 'TX', addressCountry: 'US' } : postal(m),
       ...(m.private ? {} : { geo: { '@type': 'GeoCoordinates', latitude: m.lat, longitude: m.lng } }) },
@@ -176,7 +177,7 @@ function meetPage(m, others, cfg) {
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Meets', item: SITE + '/meets/' }, { '@type': 'ListItem', position: 2, name: m.title, item: SITE + path }] };
   const L = !m.private && Number.isFinite(+m.lat) ? appLinks(m) : null;
   const kindLabel = m.kind === 'drive' ? 'Drive / cruise' : m.kind === 'event' ? 'Event' : 'Car meet';
-  return head({ title: `${n ? NOTICE[n] + ': ' : ''}${m.title} · ${fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' })} · ${m.area || 'Austin'} car meet | PetrolMeets`, desc: meetDesc(m), path, ld: [ld, crumbs], type: 'event', on: 'meets' })
+  return head({ title: `${n ? NOTICE[n] + ': ' : ''}${m.title} · ${fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' })} · ${m.area || 'Austin'} car meet | PetrolMeets`, desc: meetDesc(m), path, image: shareImg, ld: [ld, crumbs], type: 'event', on: 'meets' })
     + `<main id="main" tabindex="-1" class="w" style="padding-top:36px"><div class="k">${esc(kindLabel)} · ${esc(m.area || 'Austin area')}${far ? ' · Road trip, ' + Math.round(miles(m)) + ' mi from Austin' : ''}</div><h1>${esc(m.title)}</h1>`
     + (n ? `<div class="notice" role="status"><b>${esc(NOTICE[n])}</b>${m.notice_note ? `<div style="margin-top:4px">${esc(m.notice_note)}</div>` : ''}</div>` : '')
     + (ended ? `<div class="notice"><b>This meet has ended</b><div style="margin-top:4px">See what’s on next below.</div></div>` : '')
