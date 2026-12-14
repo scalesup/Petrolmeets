@@ -372,11 +372,11 @@ body.shake { animation:bodyshake .35s .32s; }
   function scallop() { var d = '', i, n = 22, a0, a1, r = 53; for (i = 0; i < n; i++) { a0 = i / n * Math.PI * 2; a1 = (i + 1) / n * Math.PI * 2;
       var x0 = 60 + Math.cos(a0) * r, y0 = 60 + Math.sin(a0) * r, x1 = 60 + Math.cos(a1) * r, y1 = 60 + Math.sin(a1) * r;
       d += (i ? ' ' : 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1)) + ' A7.8 7.8 0 0 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1); } return d + ' Z'; }
-  // Founding Driver: Wes's Founder's Stamp art (COTA tower, Texas flag), with a light worn-ink finish and the legendary rays
+  // Founder's Stamp: Wes's passport-stamp art (PetrolMeets Founder · Austin, Texas · the tower and Texas flag) on its own paper, with the legendary rays
   function founderArt(id, flat) {
     var rays = flat ? '' : '<g class="rays" opacity=".35">' + Array.apply(null, Array(16)).map(function (_, i) { return '<path d="M60 60 L58 -6 L62 -6 Z" fill="#FFC93C" transform="rotate(' + (i / 16 * 360) + ' 60 60)"/>'; }).join('') + '</g>';
     return '<svg viewBox="0 0 120 120" aria-hidden="true">' + rays
-      + '<image href="/app/passport/founder.webp" x="1" y="1" width="118" height="118" filter="url(#pp-wear)"/></svg>';
+      + '<image href="/app/passport/founder.webp?v=3" x="4" y="4" width="112" height="112"/></svg>';
   }
   var uid = 0;
   function stampArt(s, opts) {
