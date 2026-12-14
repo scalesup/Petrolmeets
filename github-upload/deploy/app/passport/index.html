@@ -367,8 +367,43 @@ body.shake { animation:bodyshake .35s .32s; }
   function scallop() { var d = '', i, n = 22, a0, a1, r = 53; for (i = 0; i < n; i++) { a0 = i / n * Math.PI * 2; a1 = (i + 1) / n * Math.PI * 2;
       var x0 = 60 + Math.cos(a0) * r, y0 = 60 + Math.sin(a0) * r, x1 = 60 + Math.cos(a1) * r, y1 = 60 + Math.sin(a1) * r;
       d += (i ? ' ' : 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1)) + ' A7.8 7.8 0 0 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1); } return d + ' Z'; }
+  // Founding Driver: Texas-flag colours (navy, red, cream), the tower and the lone star; same worn rubber-stamp finish
+  function founderArt(id, flat) {
+    var N = '#1C2C66', R = '#D3263A', C = '#F1E7D3';
+    var edge = poly(24, 59, 54, 0), rays = flat ? '' : '<g class="rays" opacity=".28">' + Array.apply(null, Array(16)).map(function (_, i) { return '<path d="M60 60 L58 -6 L62 -6 Z" fill="' + C + '" transform="rotate(' + (i / 16 * 360) + ' 60 60)"/>'; }).join('') + '</g>';
+    var chk = function (x, flip) { var o = ''; for (var i = 0; i < 4; i++) o += '<rect x="' + (x + ((i % 2) ^ flip ? 3 : 0)) + '" y="' + (62 + i * 3) + '" width="3" height="3" fill="' + C + '"/>'; return o; };
+    return '<svg viewBox="0 0 120 120" aria-hidden="true">' + rays
+      + '<defs><clipPath id="' + id + 'c"><circle cx="60" cy="60" r="40"/></clipPath><path id="' + id + 't" d="M16 60 A44 44 0 0 1 104 60"/></defs>'
+      + '<g filter="url(#pp-ink)">'
+      + '<polygon points="' + edge + '" fill="' + C + '"/>'
+      + '<circle cx="60" cy="60" r="51" fill="' + N + '"/>'
+      + '<circle cx="60" cy="60" r="49" fill="none" stroke="' + R + '" stroke-width="1.6"/>'
+      + '<circle cx="60" cy="60" r="41.5" fill="none" stroke="' + R + '" stroke-width="2.2"/>'
+      + '<text font-family="Archivo" font-weight="900" font-size="6.6" letter-spacing="1.4" fill="' + C + '"><textPath href="#' + id + 't" startOffset="50%" text-anchor="middle">AUSTIN, TX · EST. 2026</textPath></text>'
+      + chk(12.5, 0) + chk(101.5, 1)
+      + '<g clip-path="url(#' + id + 'c)">'
+      +   '<rect x="20" y="20" width="80" height="80" fill="' + N + '"/>'
+      +   '<path d="M58 20 H100 V52 Q82 47 66 54 Q61 56 58 55 Z" fill="' + C + '"/>'
+      +   '<path d="M58 55 Q61 56 66 54 Q82 47 100 52 V100 H58 Z" fill="' + R + '"/>'
+      +   '<path d="M41 37 l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1-7.2-3.8-7.2 3.8 1.4-8.1-5.9-5.7 8.1-1.2z" fill="' + C + '"/>'
+      +   '<path d="M20 82 Q45 74 70 79 T100 76 V100 H20 Z" fill="' + N + '"/>'
+      +   '<path d="M22 86 Q48 79 72 83 T100 81" fill="none" stroke="' + R + '" stroke-width="1.6"/>'
+      +   '<path d="M22 89 Q48 82 72 86 T100 84" fill="none" stroke="' + C + '" stroke-width="1"/>'
+      +   '<path d="M64 31 C80 31 84 44 86 79 M64 33 C77 34 80 46 82 79 M64 35 C74 37 76 48 78 79" fill="none" stroke="' + N + '" stroke-width="1.5"/>'
+      +   '<path d="M64 31 C80 31 84 44 86 79" fill="none" stroke="' + C + '" stroke-width=".6"/>'
+      +   '<rect x="60.2" y="32" width="4.6" height="48" fill="' + N + '"/>'
+      +   '<path d="M61.3 36h2.4M61.3 41h2.4M61.3 46h2.4M61.3 51h2.4M61.3 56h2.4M61.3 61h2.4M61.3 66h2.4M61.3 71h2.4" stroke="' + R + '" stroke-width="1.6"/>'
+      +   '<path d="M55 29.5 H67 L66 32.5 H56 Z" fill="' + N + '" stroke="' + C + '" stroke-width=".7"/>'
+      +   '<path d="M56.5 27.6 H65.5" stroke="' + C + '" stroke-width=".7"/>'
+      + '</g>'
+      + '<path d="M22 81 L98 81 L94 88 L98 95 L22 95 L26 88 Z" fill="' + R + '" stroke="' + C + '" stroke-width="1.2" stroke-linejoin="round"/>'
+      + '<text x="60" y="91.2" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="8.4" letter-spacing=".4" fill="' + C + '" textLength="66" lengthAdjust="spacingAndGlyphs">FOUNDING DRIVER</text>'
+      + '<text x="60" y="102.5" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="5" letter-spacing="1.2" fill="' + C + '">PETROLMEETS</text>'
+      + '</g></svg>';
+  }
   var uid = 0;
   function stampArt(s, opts) {
+    if (s.key === 'founding_driver') return founderArt('sp' + (++uid), opts && opts.flat);
     var col = RCOL[s.rarity] || RCOL.common, id = 'sp' + (++uid), name = String(s.name || '').toUpperCase().replace(/’/g, "'");
     var fs = Math.min(11.5, 112 / Math.max(6, name.length * 0.8)), shape;
     if (s.rarity === 'uncommon') shape = '<path d="' + scallop() + '" fill="none" stroke="currentColor" stroke-width="3.5"/>';
