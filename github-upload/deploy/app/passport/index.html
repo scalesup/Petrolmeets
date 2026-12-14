@@ -359,6 +359,7 @@ body.shake { animation:bodyshake .35s .32s; }
     peoples_choice: '<path d="M7.5 3.5h9v5.5a4.5 4.5 0 0 1-9 0z M7.5 5.5H4.5a3 3 0 0 0 3.2 4.2 M16.5 5.5h3a3 3 0 0 1-3.2 4.2 M12 13.5v3.5 M8 21h8 M9.5 17h5v4h-5z"/>',
     season_podium: '<path d="M2 21h20 M8.5 21V11h7v10 M2.5 21v-6.5h6 M15.5 21v-4.5h6"/><path d="M12 2.6l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="currentColor"/>',
     century_club: '<text x="12" y="16.5" text-anchor="middle" font-size="12.5" font-weight="900" font-style="italic" font-family="Archivo" fill="currentColor" stroke="none">100</text><path d="M2.5 19.5h19 M2.5 4.5h19"/>',
+    founding_driver: '<rect x="9.2" y="0" width="5.6" height="2.8" rx=".7" fill="currentColor"/><path d="M12 2.8V35 M12 3.2C11 14 7.2 26 1.8 35 M12 3.2C11.5 15 9.6 26 6.9 35 M12 3.2C13 14 16.8 26 22.2 35 M12 3.2C12.5 15 14.4 26 17.1 35 M.5 35h23"/><path d="M21.4 3.2l.6 1.3 1.4.2-1 1 .2 1.4-1.2-.7-1.2.7.2-1.4-1-1 1.4-.2z" fill="currentColor" stroke="none"/>',
     season: '<path d="M12 2v20 M3.3 7l17.4 10 M3.3 17L20.7 7 M12 2l-2.5 2.5 M12 2l2.5 2.5 M12 22l-2.5-2.5 M12 22l2.5-2.5 M3.3 7l.9 3.4 M3.3 7l3.4-.9 M20.7 17l-.9-3.4 M20.7 17l-3.4.9 M3.3 17l3.4.9 M3.3 17l.9-3.4 M20.7 7l-3.4-.9 M20.7 7l-.9 3.4"/>'
   };
   var RCOL = { common: '#C9D3DA', uncommon: '#22E4FE', rare: '#FE7A2F', epic: '#B892FF', legendary: '#FFC93C' };
@@ -377,7 +378,7 @@ body.shake { animation:bodyshake .35s .32s; }
     else shape = '<circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="4.5"/>';
     var under = s.rarity === 'legendary' ? '<polygon points="' + poly(20, 58, 51, 0) + '" fill="#1D1F25"/>' : '';
     var rays = s.rarity === 'legendary' && !(opts && opts.flat) ? '<g class="rays" opacity=".35">' + Array.apply(null, Array(16)).map(function (_, i) { var a = i / 16 * 360; return '<path d="M60 60 L58 -6 L62 -6 Z" fill="' + col + '" transform="rotate(' + a + ' 60 60)"/>'; }).join('') + '</g>' : '';
-    var bottom = s.season ? String(s.info || '').split('.')[0].replace('Season ', 'SEASON ').toUpperCase() : 'PETROLMEETS ★ AUSTIN';
+    var bottom = s.season ? String(s.info || '').split('.')[0].replace('Season ', 'SEASON ').toUpperCase() : s.key === 'founding_driver' ? 'AUSTIN, TX · EST. 2026' : '★ PETROLMEETS ★';
     return '<svg viewBox="0 0 120 120" aria-hidden="true" style="color:' + col + '">' + rays
       + '<defs><path id="' + id + 't" d="M22 60 A38 38 0 0 1 98 60"/><path id="' + id + 'b" d="M11 60 A49 49 0 0 0 109 60"/></defs>'
       + under + '<g filter="url(#pp-ink)">' + shape
@@ -386,7 +387,7 @@ body.shake { animation:bodyshake .35s .32s; }
       + '<text font-family="Archivo" font-weight="900" font-size="' + fs.toFixed(1) + '" letter-spacing="1.2" fill="currentColor"><textPath href="#' + id + 't" startOffset="50%" text-anchor="middle">' + esc(name) + '</textPath></text>'
       + '<text font-family="Archivo" font-weight="800" font-size="8" letter-spacing="1.6" fill="currentColor" dy="-2"><textPath href="#' + id + 'b" startOffset="50%" text-anchor="middle">' + esc(bottom) + '</textPath></text>'
       + '<path d="M16 60l2 1.4-.8-2.3 2-1.4h-2.4L16 55.4l-.8 2.3h-2.4l2 1.4-.8 2.3z M104 60l2 1.4-.8-2.3 2-1.4h-2.4l-.8-2.3-.8 2.3h-2.4l2 1.4-.8 2.3z" fill="currentColor" transform="translate(0 1)"/>'
-      + '<g transform="translate(43.2 43.2) scale(1.4)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + (ICON[s.season ? 'season' : s.key] || ICON.first_gear) + '</g>'
+      + (s.key === 'founding_driver' ? '<g transform="translate(41.4 32) scale(1.55)" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' : '<g transform="translate(43.2 43.2) scale(1.4)" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">') + (ICON[s.season ? 'season' : s.key] || ICON.first_gear) + '</g>'
       + '</g></svg>';
   }
 
@@ -409,7 +410,7 @@ body.shake { animation:bodyshake .35s .32s; }
     var stamps = D.stamps || [], got = stamps.filter(function (s) { return s.earned; }), base = stamps.filter(function (s) { return !s.season; });
     var span = rk.next_at ? rk.next_at - rk.at : 1, pct = rk.next_at ? Math.min(100, Math.round((miles - rk.at) / span * 100)) : 100;
     var nm = signed ? D.name : 'Your name here', parts = String(nm).toUpperCase().replace(/[^A-Z ]/g, '').trim().split(/\s+/);
-    var mrz = ('P<PMATX<<' + (parts.length > 1 ? parts.slice(1).join('<') + '<<' + parts[0] : parts[0] || 'DRIVER') + '<'.repeat(40)).slice(0, 44);
+    var mrz = ('P<PMUSA<<' + (parts.length > 1 ? parts.slice(1).join('<') + '<<' + parts[0] : parts[0] || 'DRIVER') + '<'.repeat(40)).slice(0, 44);
     var mrz2 = ((signed ? String(D.driver_no).padStart(6, '0') : '000000') + '<' + 'LVL' + rk.level + '<' + String(miles).padStart(6, '0') + 'MI' + '<'.repeat(40)).slice(0, 44);
     var S = D.season || {}, G = (S.goals && S.goals.goals) || [], gDone = G.filter(function (g) { return g.have >= g.need; }).length;
     var h = '';
@@ -418,7 +419,7 @@ body.shake { animation:bodyshake .35s .32s; }
       + '<div class="pass-row" style="margin-top:12px"><div class="emb float">' + emblem(rk.level) + '</div><div class="who">'
       + '<div class="name">' + esc(nm) + '</div><div class="rankname">Rank ' + rk.level + ' · ' + esc(rk.name) + '</div></div></div>'
       + (signed ? '<dl><dt>Driver No.</dt><dd>' + String(D.driver_no || 0).padStart(4, '0') + '</dd><dt>Member since</dt><dd>' + fmtDate(D.since, { month: 'long', year: 'numeric' }) + '</dd>'
-        + (D.car ? '<dt>Ride</dt><dd>' + esc(D.car) + '</dd>' : '') + '<dt>Home</dt><dd>Austin, TX</dd></dl>' : '')
+        + (D.car ? '<dt>Ride</dt><dd>' + esc(D.car) + '</dd>' : '') + '</dl>' : '')
       + '<div class="prog"><div class="prog-top"><span>' + num(miles) + ' miles</span><span class="mute">' + (rk.next ? num(rk.next_at) : 'Max rank') + '</span></div>'
       + '<div class="bar" role="progressbar" aria-label="Progress to the next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i data-w="' + pct + '%"></i></div>'
       + '<div class="prog-sub">' + (rk.next ? num(rk.next_at - miles) + ' miles to ' + esc(rk.next) : 'Top rank. You’re a Legend.') + '</div></div>'
@@ -449,7 +450,7 @@ body.shake { animation:bodyshake .35s .32s; }
     h += '<section class="sec" aria-labelledby="h-boards"><div class="sec-head"><div><div class="kick">Leaderboards</div><h2 id="h-boards">Season standings</h2></div><span class="meta">' + daysLeft(S.ends) + ' days left</span></div>';
     if (signed) h += '<div class="chips" role="group" aria-label="Choose a leaderboard">' + [['friends', 'Friends'], ['all', 'Everyone'], ['crews', 'Crews'], ['hunters', 'Meet Hunters'], ['stamps', 'Stamp Collectors']].map(function (c) {
         return '<button type="button" class="chip" data-b="' + c[0] + '" aria-pressed="' + (c[0] === BOARD) + '">' + c[1] + '</button>'; }).join('') + '</div><div class="card board" id="board"><div class="loading">Loading the board…</div></div>';
-    else h += '<div class="card board"><div class="finish"></div><p class="board-note">Sign in to see where you stand with your friends, your crew and everyone around Austin.</p></div>';
+    else h += '<div class="card board"><div class="finish"></div><p class="board-note">Sign in to see where you stand with your friends, your crew and everyone near you.</p></div>';
     h += '</section>';
     // parts box
     h += '<section class="sec" aria-labelledby="h-parts"><div class="card parts"><button type="button" class="crate" id="crate" aria-label="Parts box, coming soon">' + crateArt() + '</button>'
