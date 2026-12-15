@@ -367,7 +367,9 @@
   }
   // Car image (your body photo, repainted, background removed). Swaps in once the repaint is ready.
   function pic(raw, opt) {
-    opt = opt || {}; const o = norm(raw), parts = opt.parts === false ? null : { wheel: o.wheel, caliper: o.caliper, accent: o.accent, tint: o.tint }, key = 'c:' + o.kind + o.paint + partsKey(parts), url = paintNow(o.kind, o.paint, true, parts);
+    opt = opt || {};
+    { const w0 = raw && raw.wrap, kd = raw && (raw.kind === 'hatchback' ? 'hatch' : raw.kind);   // Dec 15: full livery wraps are pre-made images per body (already facing right)
+      if (w0 && /^\/assets\/liveries\/[a-z0-9_]+\/$/.test(w0)) return '<img src="' + w0 + (KINDS[kd] ? kd : DEFAULT.kind) + '.webp" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none' + (opt.flip ? ';transform:scaleX(-1)' : '') + '">'; } const o = norm(raw), parts = opt.parts === false ? null : { wheel: o.wheel, caliper: o.caliper, accent: o.accent, tint: o.tint }, key = 'c:' + o.kind + o.paint + partsKey(parts), url = paintNow(o.kind, o.paint, true, parts);
     if (!url) tint(o.kind, o.paint, true, parts).then(u => { try { document.querySelectorAll('img[data-pmr="' + key + '"]').forEach(im => { im.src = u; }); } catch (e) {} });
     return '<img data-pmr="' + esc(key) + '" src="' + (url || photo.last['c:' + o.kind] || photoPath(o.kind)) + '" alt="' + esc(KINDS[o.kind].name) + '" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none' + (opt.flip ? '' : ';transform:scaleX(-1)') + '">';
   }
