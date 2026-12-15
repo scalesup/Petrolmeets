@@ -10,6 +10,10 @@
   const TINTS = [['Light', '#9db4c6'], ['Medium', '#4b5f70'], ['Limo', '#141920']].map(([name, hex]) => ({ name, hex }));
   const CALIPERS = [['Red', '#d8322a'], ['Yellow', '#f2c230'], ['Blue', '#2f6fd8'], ['Orange', '#ff6a3d'], ['Green', '#3fa34d'], ['Black', '#1d1f23']].map(([name, hex]) => ({ name, hex }));
   const ACCENTS = [['Gloss black', '#141518'], ['Carbon', '#2c2f35'], ['Body color', 'body'], ['White', '#f2f2ef'], ['Red', '#c8202a'], ['Orange', '#ff6a3d']].map(([name, hex]) => ({ name, hex }));
+  // Dec 15: drawn rim designs for the car photos (white art in /assets/rims/, tinted with the wheel color)
+  const RIMS = [['r1','Split Twist'],['r2','Ten Spoke'],['r3','Sweep'],['r4','Window'],['r5','Starburst'],['r6','Twin Five'],['r7','Petal'],['r8','Triple Five'],
+    ['r9','Star Five'],['r10','Lattice'],['r11','Teardrop'],['r12','Turbine'],['r13','Hook'],['r14','Twin Ten'],['r15','Tri Arc'],['r16','Fine Spoke']].map(([id, name]) => ({ id, name }));
+  const RIM_IDS = Object.fromEntries(RIMS.map(r => [r.id, r]));
   const WHEEL_STYLES = [{ id: 'five', name: '5-spoke', n: 5, w: 3 }, { id: 'mesh', name: 'Mesh', n: 10, w: 1.3 }, { id: 'six', name: '6-spoke', n: 6, w: 3.6 }, { id: 'dish', name: 'Dish', n: 0 }];
 
   const KINDS = {
@@ -243,7 +247,7 @@
   const photoPath = kind => photo.base + (KINDS[kind] ? kind : DEFAULT.kind) + '.png';
   function photoUrl(kind, paint) { return photo.cache[kind + paint] || photoPath(kind); }
   const WHEEL_FIX = { euro: [[71 / 300, 107 / 150, 17 / 150], [212 / 300, 107 / 150, 17 / 150]], jdm: [[78 / 300, 106 / 150, 17 / 150], [219 / 300, 106 / 150, 17 / 150]], exotic: [[77 / 300, 104 / 150, 20 / 150], [229 / 300, 103 / 150, 21 / 150]] }; // per-photo [cx/W, cy/H, R/H] overrides, replaces detection
-  const partsKey = p => p ? '|' + [p.wheel, p.caliper, p.accent === 'body' ? 'body' : p.accent, p.tint].join(',') : '';
+  const partsKey = p => p ? '|' + [p.wheel, p.caliper, p.accent === 'body' ? 'body' : p.accent, p.tint, p.rim || ''].join(',') : '';
   const rgbOf = hex => { const h = String(hex || '#888').replace('#', ''), v = parseInt(h.length === 3 ? h.replace(/./g, c => c + c) : h, 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
   // parts (optional): { wheel, caliper, accent, tint } — repaints rims, calipers, dark trim and glass on the photo.
   // Per-kind analysis (pixels, luminance, background mask, wheels) is done once; each repaint is then a single fast pass.
@@ -303,6 +307,45 @@
     while (photo.order.length > CACHE_MAX) delete photo.cache[photo.order.shift()];
     return url;
   }
+  const RIMG = {}, RIMP = {}, RIMT = {};
+  function loadRim(id) {
+    if (!id || !RIM_IDS[id] || RIMG[id]) return Promise.resolve();
+    return RIMP[id] || (RIMP[id] = new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { RIMG[id] = im; res(); }; im.onerror = () => res(); im.src = photo.base.replace('bodies/', 'rims/') + id + '.png'; }));
+  }
+  function rimColor(hex) { hex = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#1d1f23'; const L = lum(hex); if (L >= 0.2) return hex; const c = rgbOf(hex), k = 0.38; return 'rgb(' + c.map(v => Math.round(v + (128 - v) * k)).join(',') + ')'; }
+  function rimArt(id, col) {
+    const key = id + col; if (RIMT[key]) return RIMT[key];
+    const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d');
+    x.drawImage(RIMG[id], 0, 0, 160, 160); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, 160, 160);
+    x.globalCompositeOperation = 'source-atop'; const g = x.createRadialGradient(52, 46, 6, 80, 80, 84);
+    g.addColorStop(0, 'rgba(255,255,255,.42)'); g.addColorStop(0.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.32)'); x.fillStyle = g; x.fillRect(0, 0, 160, 160);
+    return (RIMT[key] = c);
+  }
+  // Draws the chosen rim into each detected wheel. s = scale of the target canvas vs the body photo; flipW mirrors (livery wraps face the other way).
+  function drawRims(ctx, wheels, parts, s, flipW) {
+    if (!RIMG[parts.rim]) return false;
+    const art = rimArt(parts.rim, rimColor(parts.wheel));
+    for (const w of wheels) {
+      const cx = (flipW ? flipW - w.cx : w.cx) * s, cy = w.cy * s, r = w.R * 0.72 * s;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r * 0.98, 0, 7); ctx.fillStyle = '#0a0b0d'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.74, 0, 7); ctx.fillStyle = '#34373d'; ctx.fill();
+      if (parts.caliper) { ctx.beginPath(); ctx.arc(cx, cy, r * 0.6, Math.PI * (flipW ? 1.5 : 1.1), Math.PI * (flipW ? 1.9 : 1.5)); ctx.lineWidth = r * 0.3; ctx.lineCap = 'round'; ctx.strokeStyle = parts.caliper; ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.16, 0, 7); ctx.fillStyle = '#16181b'; ctx.fill();
+      ctx.drawImage(art, cx - r, cy - r, 2 * r, 2 * r); ctx.restore();
+    }
+    return true;
+  }
+  function wrapPic(src, kind, parts, opt) {
+    const key = 'w:' + src + partsKey(parts), done = photo.cache[key];
+    if (!done) Promise.all([analyze(kind), loadRim(parts.rim), new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; })]).then(([A, , im]) => {
+      if (!A || !im || !RIMG[parts.rim]) return;
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      drawRims(x, A.wheels, parts, c.width / A.W, 0);
+      const u = remember(key, c.toDataURL('image/png'));
+      try { document.querySelectorAll('img[data-pmw="' + key + '"]').forEach(e => { e.src = u; }); } catch (e) {}
+    });
+    return '<img data-pmw="' + esc(key) + '" src="' + (done || src) + '" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none">';
+  }
   // Synchronous repaint — returns null if the kind hasn't been analysed yet.
   function paintNow(kind, paint, cut, parts) {
     const key = (cut ? 'c:' : '') + kind + (paint || '') + partsKey(parts);
@@ -356,6 +399,7 @@
             d[j] = d[j] * (1 - t) + r * t; d[j + 1] = d[j + 1] * (1 - t) + g * t; d[j + 2] = d[j + 2] * (1 - t) + b * t;
           }
       ctx.putImageData(id, 0, 0);
+      if (parts && parts.rim && !drawRims(ctx, wheels, parts, 1, 0)) return null;
       photo.last[(cut ? 'c:' : '') + kind] = remember(key, cv.toDataURL('image/png'));
       return photo.cache[key];
     } catch (e) { return photoPath(kind); }
@@ -363,13 +407,14 @@
   function tint(kind, paint, cut, parts) {
     const now = paintNow(kind, paint, cut, parts);
     if (now) return Promise.resolve(now);
-    return analyze(kind).then(A => A ? paintNow(kind, paint, cut, parts) : photoPath(kind));
+    return Promise.all([analyze(kind), loadRim(parts && parts.rim)]).then(([A]) => A ? (paintNow(kind, paint, cut, parts) || photoPath(kind)) : photoPath(kind));
   }
   // Car image (your body photo, repainted, background removed). Swaps in once the repaint is ready.
   function pic(raw, opt) {
     opt = opt || {};
-    { const w0 = raw && raw.wrap, kd = raw && (raw.kind === 'hatchback' ? 'hatch' : raw.kind);   // Dec 15: full livery wraps are pre-made images per body (already facing right)
-      if (w0 && /^\/assets\/liveries\/[a-z0-9_]+\/$/.test(w0)) return '<img src="' + w0 + (KINDS[kd] ? kd : DEFAULT.kind) + '.webp" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none' + (opt.flip ? ';transform:scaleX(-1)' : '') + '">'; } const o = norm(raw), parts = opt.parts === false ? null : { wheel: o.wheel, caliper: o.caliper, accent: o.accent, tint: o.tint }, key = 'c:' + o.kind + o.paint + partsKey(parts), url = paintNow(o.kind, o.paint, true, parts);
+    { const w0 = raw && raw.wrap, kd = raw && (raw.kind === 'hatchback' ? 'hatch' : raw.kind);   // Dec 15: full livery wraps are pre-made images per body; they face left like the body photos but are shown unmirrored so numbers and text read correctly
+      if (w0 && /^\/assets\/liveries\/[a-z0-9_]+\/$/.test(w0) && RIM_IDS[raw.wheelStyle] && opt.parts !== false) return wrapPic(w0 + (KINDS[kd] ? kd : DEFAULT.kind) + '.webp', KINDS[kd] ? kd : DEFAULT.kind, { rim: raw.wheelStyle, wheel: raw.wheel, caliper: raw.caliper || DEFAULT.caliper }, opt);
+      if (w0 && /^\/assets\/liveries\/[a-z0-9_]+\/$/.test(w0)) return '<img src="' + w0 + (KINDS[kd] ? kd : DEFAULT.kind) + '.webp" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none">'; } const o = norm(raw), parts = opt.parts === false ? null : { wheel: o.wheel, caliper: o.caliper, accent: o.accent, tint: o.tint, rim: RIM_IDS[o.wheelStyle] ? o.wheelStyle : '' }, key = 'c:' + o.kind + o.paint + partsKey(parts), url = paintNow(o.kind, o.paint, true, parts);
     if (!url) tint(o.kind, o.paint, true, parts).then(u => { try { document.querySelectorAll('img[data-pmr="' + key + '"]').forEach(im => { im.src = u; }); } catch (e) {} });
     return '<img data-pmr="' + esc(key) + '" src="' + (url || photo.last['c:' + o.kind] || photoPath(o.kind)) + '" alt="' + esc(KINDS[o.kind].name) + '" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none' + (opt.flip ? '' : ';transform:scaleX(-1)') + '">';
   }
@@ -430,5 +475,5 @@
   function car3d(raw, scale) { return wrap3d(car3dBase(raw), 56, 80, scale || 1); }
   function arrow3d(scale) { return wrap3d(arrow3dBase(), 58, 58, scale || 1); }
 
-  window.PMRide = { pic, stand, face, car3d, arrow3d, PAINTS, WHEEL_COLORS, TINTS, CALIPERS, ACCENTS, WHEEL_STYLES, KINDS, ORDER, DEFAULT, norm, side, silhouette, top, marker, cluster, wheelOnly, photo, photoUrl, tint };
+  window.PMRide = { pic, stand, face, car3d, arrow3d, PAINTS, WHEEL_COLORS, TINTS, CALIPERS, ACCENTS, WHEEL_STYLES, RIMS, KINDS, ORDER, DEFAULT, norm, side, silhouette, top, marker, cluster, wheelOnly, photo, photoUrl, tint };
 })();
