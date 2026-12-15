@@ -270,6 +270,10 @@ body.shake { animation:bodyshake .35s .32s; }
 .item { padding:12px; border-radius:16px; position:relative; }
 .item .art { height:92px; display:grid; place-items:center; }
 .item .art svg { max-height:92px; }
+.item .art { position:relative; border-radius:12px; overflow:hidden; }
+.item .art.locked > :not(.lockcov) { filter:brightness(.35) saturate(.5); }
+.lockcov { position:absolute; inset:0; display:grid; place-items:center; background:rgba(8,9,11,.45); }
+.lockcov svg { width:34px; height:34px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
 .item b { display:block; margin-top:8px; font-weight:800; }
 .item .rar { font-size:16px; font-weight:800; text-transform:capitalize; }
 .item .qty { position:absolute; top:10px; right:12px; font-weight:900; color:var(--mute); }
@@ -410,7 +414,7 @@ body.shake { animation:bodyshake .35s .32s; }
       + '<div class="tabs" role="tablist">' + [['badge', 'Badges'], ['livery', 'Liveries'], ['car', 'Cars']].map(function (x) { return '<button role="tab" type="button" data-stab="' + x[0] + '" aria-selected="' + (STAB === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
       + (STAB === 'car' ? '<p class="hint" style="margin:-4px 0 12px">Sedan, Hot Hatch, SUV, Classic Muscle and Mid-Engine are free in My Ride. These unlock the rest.</p>' : '')
       + '<div class="items shop-items">' + shop.map(function (it) { var can = !it.owned && D.spendable >= it.price;
-        return '<div class="card item"><div class="art">' + art(it, it.kind === 'badge' ? 72 : 84) + '</div><b>' + esc(it.name) + '</b><span class="rar r-' + it.rarity + '">' + it.rarity + '</span>'
+        return '<div class="card item"><div class="art' + (it.owned ? '' : ' locked') + '">' + art(it, it.kind === 'badge' ? 72 : 84) + (it.owned ? '' : '<span class="lockcov" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>') + '</div><b>' + esc(it.name) + '</b><span class="rar r-' + it.rarity + '">' + it.rarity + '</span>'
           + '<div class="acts">' + (it.owned ? '<button class="ghost" type="button" disabled>Owned ✓</button>' : '<button class="btn" type="button" data-buyitem="' + esc(it.key) + '"' + (can ? '' : ' disabled') + '>' + num(it.price) + ' RP</button>') + '</div></div>'; }).join('') + '</div></section>';
     var items = D.items.filter(function (it) { return it.kind === TAB; });
     h += '<section class="sec"><div class="sec-head"><div><div class="kick">Your garage</div><h2>What you’ve pulled</h2></div><span class="meta">' + D.items.length + ' items</span></div>'
