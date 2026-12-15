@@ -111,7 +111,7 @@
   KINDS.euro = { ...KINDS.rear, name: 'Classic Euro' };
   KINDS.jdm = { ...KINDS.sedan, name: 'Classic JDM', accent: KINDS.sedan.accent + ' M16 33 L46 31 L47 35 L17 37 Z M30 36 L33 36 L35 45 L32 45 Z' };
   const ORDER = ['sedan', 'hatch', 'wagon', 'micro', 'crossover', 'suv', 'offroad', 'truck', 'bus', 'pony', 'muscle', 'rear', 'mid', 'convertible', 'roadster', 'f1', 'exotic', 'euro', 'jdm'];
-  const DEFAULT = { kind: 'pony', paint: '#1f4fbf', wheelStyle: 'five', wheel: '#1d1f23', tint: '#4b5f70', accent: '#141518', caliper: '#d8322a', stripe: false };
+  const DEFAULT = { kind: 'hatch', paint: '#1f4fbf', wheelStyle: 'five', wheel: '#1d1f23', tint: '#4b5f70', accent: '#141518', caliper: '#d8322a', stripe: false };
 
   let uid = 0;
   const f = n => (+n).toFixed(1);

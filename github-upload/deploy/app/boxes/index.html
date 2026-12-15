@@ -263,9 +263,10 @@ body.shake { animation:bodyshake .35s .32s; }
 .odds.on { display:block; }
 .odds div { display:flex; justify-content:space-between; padding:4px 0; font-weight:700; }
 .tabs { display:flex; gap:6px; padding:4px; border-radius:12px; background:var(--panel); border:1px solid var(--line); margin-bottom:12px; }
-.tabs button { flex:1; min-height:44px; border:0; border-radius:9px; background:none; font-weight:800; color:var(--mute); cursor:pointer; }
+.tabs { overflow-x:auto; scrollbar-width:none; } .tabs button { flex:1 0 auto; padding:0 12px; min-height:44px; border:0; border-radius:9px; background:none; font-weight:800; color:var(--mute); cursor:pointer; }
 .tabs button[aria-selected="true"] { background:var(--cyan); color:var(--ink); }
 .items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.shop-items { max-height:560px; overflow-y:auto; padding:2px; }
 .item { padding:12px; border-radius:16px; position:relative; }
 .item .art { height:92px; display:grid; place-items:center; }
 .item .art svg { max-height:92px; }
@@ -352,7 +353,7 @@ body.shake { animation:bodyshake .35s .32s; }
   }
 
 
-  var D = null, RIDE = null, TAB = 'livery', FRIENDS = null;
+  var D = null, RIDE = null, TAB = 'badge', STAB = 'badge', FRIENDS = null;
   var TIERS = { garage: { name: 'Garage Box', sub: 'Everyday parts and paint', col: '#C9D3DA' }, import: { name: 'Import Crate', sub: 'Overnighted from Japan', col: '#FE7A2F' }, legendary: { name: 'Legendary Crate', sub: 'Rare stock only', col: '#FFC93C' } };
   var RC = { common: '#C9D3DA', rare: '#FE7A2F', epic: '#B892FF', legendary: '#FFC93C' };
   function toast(m) { var t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, 2600); }
@@ -383,6 +384,8 @@ body.shake { animation:bodyshake .35s .32s; }
     return R.side(ride, { width: w });
   }
   function art(it, size) {
+    if (it.kind === 'badge') return '<img src="' + esc(it.art && it.art.img) + '" alt="" width="' + size + '" height="' + size + '" style="display:block;border-radius:22%">';
+    if (it.kind === 'car') { var R = window.PMRide; return R ? R.side(Object.assign({}, RIDE || R.DEFAULT, { kind: it.art && it.art.kind }), { width: size * 1.6 }) : ''; }
     if (it.kind === 'livery') return carArt(it, size * 1.6);
     if (it.kind === 'stamp') return stampArt(it, size);
     return '<svg viewBox="0 0 120 80" width="' + size * 1.4 + '" aria-hidden="true"><rect x="4" y="8" width="112" height="64" rx="10" fill="#22E4FE"/><circle cx="4" cy="40" r="10" fill="#1D1F25"/><circle cx="116" cy="40" r="10" fill="#1D1F25"/><text x="60" y="47" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="16" fill="#15161A">DEAL</text></svg>';
@@ -402,13 +405,20 @@ body.shake { animation:bodyshake .35s .32s; }
         return '<div class="card tier"><div class="art">' + crate(t) + '</div><div><h3 style="color:' + T.col + '">' + T.name + '</h3><p>' + T.sub + '</p><div class="acts"><button class="btn" type="button" data-buy="' + t + '"' + (can ? '' : ' disabled') + '>' + num(price) + ' RP</button><button class="ghost" type="button" data-odds="' + t + '" aria-expanded="false">Odds</button></div></div>'
           + '<div class="odds" id="odds-' + t + '">' + ['common', 'rare', 'epic', 'legendary'].map(function (r) { return '<div><span class="r-' + r + '" style="text-transform:capitalize">' + r + '</span><span>' + o[r] + '%</span></div>'; }).join('') + '</div></div>'; }).join('')
       + '</div></section>';
+    var shop = (D.shop || []).filter(function (x) { return x.kind === STAB; }), PR = { badge: 2000, livery: 5000, car: 10000 };
+    h += '<section class="sec"><div class="sec-head"><div><div class="kick">Shop</div><h2>Buy outright</h2></div><span class="meta">' + num(PR[STAB]) + ' RP each</span></div>'
+      + '<div class="tabs" role="tablist">' + [['badge', 'Badges'], ['livery', 'Liveries'], ['car', 'Cars']].map(function (x) { return '<button role="tab" type="button" data-stab="' + x[0] + '" aria-selected="' + (STAB === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
+      + (STAB === 'car' ? '<p class="hint" style="margin:-4px 0 12px">Sedan, Hot Hatch, SUV, Classic Muscle and Mid-Engine are free in My Ride. These unlock the rest.</p>' : '')
+      + '<div class="items shop-items">' + shop.map(function (it) { var can = !it.owned && D.spendable >= it.price;
+        return '<div class="card item"><div class="art">' + art(it, it.kind === 'badge' ? 72 : 84) + '</div><b>' + esc(it.name) + '</b><span class="rar r-' + it.rarity + '">' + it.rarity + '</span>'
+          + '<div class="acts">' + (it.owned ? '<button class="ghost" type="button" disabled>Owned ✓</button>' : '<button class="btn" type="button" data-buyitem="' + esc(it.key) + '"' + (can ? '' : ' disabled') + '>' + num(it.price) + ' RP</button>') + '</div></div>'; }).join('') + '</div></section>';
     var items = D.items.filter(function (it) { return it.kind === TAB; });
     h += '<section class="sec"><div class="sec-head"><div><div class="kick">Your garage</div><h2>What you’ve pulled</h2></div><span class="meta">' + D.items.length + ' items</span></div>'
-      + '<div class="tabs" role="tablist">' + [['livery', 'Liveries'], ['stamp', 'Stamps'], ['coupon', 'Deals']].map(function (x) { return '<button role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (TAB === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    h += items.length ? '<div class="items">' + items.map(function (it) { var on = it.kind === 'livery' && D.equipped === it.key, n = it.qty + it.gifted;
+      + '<div class="tabs" role="tablist">' + [['badge', 'Badges'], ['livery', 'Liveries'], ['car', 'Cars'], ['stamp', 'Stamps'], ['coupon', 'Deals']].map(function (x) { return '<button role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (TAB === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    h += items.length ? '<div class="items">' + items.map(function (it) { var on = (it.kind === 'livery' && D.equipped === it.key) || (it.kind === 'badge' && D.badge === it.key) || (it.kind === 'car' && D.kind === (it.art && it.art.kind)), n = it.qty + it.gifted;
         return '<div class="card item' + (on ? ' on' : '') + '"><span class="qty">' + (n > 1 ? '×' + n : '') + '</span><div class="art">' + art(it, 84) + '</div><b>' + esc(it.name) + '</b><span class="rar r-' + it.rarity + '">' + it.rarity + '</span>'
           + (it.code ? '<div class="code">' + esc(it.code) + '</div>' : '')
-          + '<div class="acts">' + (it.kind === 'livery' ? '<button class="' + (on ? 'ghost' : 'btn') + '" type="button" data-equip="' + esc(it.key) + '">' + (on ? 'Equipped ✓' : 'Equip') + '</button>' : '')
+          + '<div class="acts">' + (it.kind === 'livery' || it.kind === 'badge' || it.kind === 'car' ? '<button class="' + (on ? 'ghost' : 'btn') + '" type="button" data-equip="' + esc(it.key) + '">' + (on ? (it.kind === 'car' ? 'Driving ✓' : 'Equipped ✓') : (it.kind === 'car' ? 'Drive it' : 'Equip')) + '</button>' : '')
           + (it.giftable > 0 ? '<button class="ghost" type="button" data-gift="' + esc(it.key) + '">Gift a spare</button>' : '')
           + (it.spare > 0 ? '<button class="ghost" type="button" data-ret="' + esc(it.key) + '">Return +' + num(it.return_value) + ' RP</button>' : '') + '</div></div>'; }).join('') + '</div>'
       : '<div class="card empty">' + (TAB === 'coupon' ? 'Partner deals show up here when you pull one.' : 'Nothing here yet. Open a box!') + '</div>';
@@ -433,13 +443,13 @@ body.shake { animation:bodyshake .35s .32s; }
     $('#ub-cr').classList.add('gone'); var burst = $('#ub-burst'); burst.style.background = RC[res.rarity]; burst.style.boxShadow = '0 0 0 2px ' + RC[res.rarity]; burst.classList.add('on');
     setTimeout(function () {
       $('#ub-prize').innerHTML = art(res, 190); $('#ub-prize').classList.add('on');
-      $('#ub-k').textContent = res.rarity + (res.kind === 'livery' ? ' livery' : res.kind === 'stamp' ? ' stamp' : ' deal'); $('#ub-k').style.color = RC[res.rarity];
+      $('#ub-k').textContent = res.rarity + ({ livery: ' livery', stamp: ' stamp', badge: ' badge', car: ' car' }[res.kind] || ' deal'); $('#ub-k').style.color = RC[res.rarity];
       $('#ub-h').textContent = res.name; $('#ub-p').textContent = res.dup ? 'Duplicate! Keep it to gift a friend, or return it for RP.' : (res.info || '');
       var a = '';
-      if (res.kind === 'livery') a += '<button class="btn" type="button" data-equip="' + esc(res.key) + '" data-close>Equip it</button>';
+      if (res.kind === 'livery' || res.kind === 'badge' || res.kind === 'car') a += '<button class="btn" type="button" data-equip="' + esc(res.key) + '" data-close>' + (res.kind === 'car' ? 'Drive it' : 'Equip it') + '</button>';
       if (res.code) a += '<div class="code">' + esc(res.code) + '</div>';
       if (res.dup) a += '<button class="ghost" type="button" data-ret="' + esc(res.key) + '" data-close>Return for +' + num(res.return_value) + ' RP</button>';
-      a += '<button class="' + (res.kind === 'livery' ? 'ghost' : 'btn') + '" type="button" data-close>' + (res.dup ? 'Keep it' : 'Nice') + '</button>';
+      a += '<button class="' + (res.kind === 'livery' || res.kind === 'badge' || res.kind === 'car' ? 'ghost' : 'btn') + '" type="button" data-close>' + (res.dup ? 'Keep it' : 'Nice') + '</button>';
       $('#ub-acts').innerHTML = a; busy = false; load();
     }, RM ? 10 : 380);
   }
@@ -450,9 +460,16 @@ body.shake { animation:bodyshake .35s .32s; }
     if (!r || r.error) { toast(r && r.error === 'not_enough' ? 'Not enough spendable RP yet.' : 'Couldn’t buy that. Try again.'); return; }
     toast(T.name + ' added to your dock.'); await load(); openBox(r.id);
   }
-  async function equip(k) { var r = null; try { r = await rpc('equip_livery', { p_key: k }); } catch (e) {}
+  async function buyItem(k) { var it = (D.shop || []).find(function (x) { return x.key === k; }); if (!it) return;
+    if (!confirm('Spend ' + num(it.price) + ' RP on ' + it.name + '?')) return;
+    var r = null; try { r = await rpc('buy_item', { p_key: k }); } catch (e) {}
+    if (!r || r.error) { toast(r && r.error === 'not_enough' ? 'Not enough spendable RP yet.' : r && r.error === 'owned' ? 'You already own that.' : 'Couldn’t buy that. Try again.'); return; }
+    toast(it.name + ' is yours.'); TAB = it.kind; await load(); }
+  async function equip(k) { var kind = k.indexOf('badge_') === 0 ? 'badge' : k.indexOf('car_') === 0 ? 'car' : 'livery', r = null;
+    try { r = await rpc(kind === 'badge' ? 'equip_badge' : kind === 'car' ? 'equip_car' : 'equip_livery', { p_key: k }); } catch (e) {}
+    if (kind === 'badge') { if (!r || r.error) { toast('Couldn’t equip that.'); return; } toast('Badge on. It shows on your profile.'); load(); return; }
     if (!r || r.error) { toast('Couldn’t equip that.'); return; } if (r.ride) { RIDE = r.ride; try { localStorage.setItem('pm-ride', JSON.stringify(r.ride)); } catch (e) {} }
-    toast('Equipped. Your car on the map has the new look.'); load(); }
+    toast(kind === 'car' ? 'Switched. You’re driving it in My Ride and on the map.' : 'Equipped. Your car on the map has the new look.'); load(); }
   async function ret(k) { var it = D.items.find(function (x) { return x.key === k; }); if (it && !confirm('Return one ' + it.name + ' for ' + num(it.return_value) + ' RP?')) return;
     var r = null; try { r = await rpc('return_item', { p_key: k }); } catch (e) {} if (!r || r.error) { toast('No spare to return.'); return; } toast('+' + num(r.value) + ' RP'); load(); }
   async function gift(k) {
@@ -465,7 +482,9 @@ body.shake { animation:bodyshake .35s .32s; }
   async function sendGift(k, to, name) { if (!confirm('Send one ' + k.replace(/_/g, ' ') + ' to ' + name + '?')) return; var r = null; try { r = await rpc('gift_item', { p_key: k, p_to: to }); } catch (e) {}
     var d = $('#dlg'); if (d.close) d.close(); if (!r || r.error) { toast(r && r.error === 'not_friends' ? 'You can only gift friends.' : 'Couldn’t send that.'); return; } toast('Gift sent to ' + name + '.'); load(); }
   document.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-open],[data-buy],[data-odds],[data-tab],[data-equip],[data-ret],[data-gift],[data-to],[data-close]'); if (!el) return;
+    var el = e.target.closest('[data-open],[data-buy],[data-buyitem],[data-stab],[data-odds],[data-tab],[data-equip],[data-ret],[data-gift],[data-to],[data-close]'); if (!el) return;
+    if (el.hasAttribute('data-buyitem')) { buyItem(el.getAttribute('data-buyitem')); return; }
+    if (el.hasAttribute('data-stab')) { STAB = el.getAttribute('data-stab'); render(); return; }
     if (el.hasAttribute('data-equip')) equip(el.getAttribute('data-equip'));
     if (el.hasAttribute('data-ret')) ret(el.getAttribute('data-ret'));
     if (el.hasAttribute('data-close')) { closeUnbox(); return; }
