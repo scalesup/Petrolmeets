@@ -1,3 +1,7 @@
+# The license card (and business card) use relative asset paths; inside /app/ they'd 404 (Dec 14): serve the real files
+/app/assets/license/*   /assets/license/:splat   200
+/app/fonts/*            /fonts/:splat            200
+
 # Old / alternate paths
 /blog            /news/   301
 /blog/*          /news/   301

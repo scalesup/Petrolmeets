@@ -25,22 +25,22 @@
       </div>
 
       <sc-if value="{{ isRace }}" hint-placeholder-val="{{ false }}">
-        <div style="position:absolute; left:32.6%; top:28%; width:22.4%; display:flex; flex-direction:column; gap:1.3cqw; font-family:'Montserrat',sans-serif; color:#f2f2f2;">
-          <div style="font-weight:600; font-size:4.1cqw; line-height:1.12; letter-spacing:.12em; text-transform:uppercase; overflow-wrap:anywhere; white-space:pre-line;">{{ nameTwoLine }}</div>
+        <div style="position:absolute; left:32.6%; top:24.5%; width:22.4%; display:flex; flex-direction:column; gap:1.1cqw; font-family:'Montserrat',sans-serif; color:#f2f2f2;">
+          <div style="font-weight:600; font-size:4.6cqw; line-height:1.1; letter-spacing:.12em; text-transform:uppercase; overflow-wrap:anywhere; white-space:pre-line;">{{ nameTwoLine }}</div>
           <div style="width:4cqw; height:.35cqw; background:#e52222;"></div>
           <div style="font-weight:500; font-size:{{ carSizeRace }}; line-height:1.35; letter-spacing:.16em; color:#c8c8c8; text-transform:uppercase; overflow-wrap:anywhere; text-wrap:balance;">{{ carText }}</div>
-          <div style="font-weight:500; font-size:1.35cqw; letter-spacing:.18em; color:#8f8f8f;">NO. {{ num }}</div>
+          <div style="font-weight:500; font-size:1.9cqw; letter-spacing:.14em; color:#8f8f8f;">NO. {{ num }}</div>
         </div>
       </sc-if>
 
       <sc-if value="{{ isStar }}" hint-placeholder-val="{{ true }}">
         <div style="position:absolute; left:{{ tx.l }}; top:30%; width:{{ tx.w }}; display:flex; flex-direction:column; font-family:'Montserrat',sans-serif; color:{{ tx.ink }};">
-          <span style="font-weight:500; font-size:1.55cqw; letter-spacing:.2em; color:{{ tx.label }};">MEMBER</span>
+          <span style="font-weight:500; font-size:2cqw; letter-spacing:.16em; color:{{ tx.label }};">MEMBER</span>
           <span style="font-family:'DM Serif Display',serif; font-size:{{ nameSize }}; line-height:1.08; margin-top:.4cqw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ name }}</span>
           <span style="width:5.6cqw; height:.3cqw; background:{{ tx.rule }}; margin:1.4cqw 0 1.8cqw;"></span>
-          <span style="font-weight:500; font-size:1.55cqw; letter-spacing:.2em; color:{{ tx.label }};">MEMBER ID</span>
+          <span style="font-weight:500; font-size:2cqw; letter-spacing:.16em; color:{{ tx.label }};">MEMBER ID</span>
           <span style="font-weight:500; font-size:2.7cqw; letter-spacing:.04em; margin-top:.5cqw;">{{ num }}</span>
-          <span style="font-weight:500; font-size:1.55cqw; letter-spacing:.2em; color:{{ tx.label }}; margin-top:1.8cqw;">DRIVES</span>
+          <span style="font-weight:500; font-size:2cqw; letter-spacing:.16em; color:{{ tx.label }}; margin-top:1.8cqw;">DRIVES</span>
           <span style="font-weight:500; font-size:{{ carSize }}; line-height:1.25; letter-spacing:.02em; margin-top:.5cqw; overflow-wrap:anywhere; text-wrap:balance;">{{ carText }}</span>
         </div>
       </sc-if>
@@ -49,7 +49,7 @@
         <div style="height:4.4cqw; border-bottom:.2cqw solid {{ sg.line }}; display:flex; align-items:flex-end; overflow:visible;">
             <span style="font-family:'Autography','Caveat',cursive; font-size:{{ sigSizeFront }}; line-height:1; margin-bottom:-.2cqw; white-space:nowrap;">{{ name }}</span>
         </div>
-        <span style="font-weight:500; font-size:1.2cqw; letter-spacing:.2em; color:{{ sg.label }};">SIGNATURE</span>
+        <span style="font-weight:500; font-size:1.75cqw; letter-spacing:.18em; color:{{ sg.label }};">SIGNATURE</span>
       </div>
 
       <div style="position:absolute; inset:0; pointer-events:none; mix-blend-mode:{{ sheenBlend }}; opacity:{{ sheenOp }}; background:linear-gradient({{ sheenAngle }}deg, transparent 22%, rgba(255,90,200,.5) 36%, rgba(90,220,255,.5) 48%, rgba(255,240,120,.45) 60%, transparent 74%); background-size:220% 220%; background-position:{{ sheenPos }};"></div>
@@ -109,7 +109,7 @@ class Component extends DCLogic {
       isRace: key === 'race', isStar: key !== 'race', locked,
       ph: { l: L.ph[0], t: L.ph[1], w: L.ph[2], h: L.ph[3], r: L.ph[4], empty: L.empty, initialColor: L.ic },
       tx, name, initial: name.charAt(0).toUpperCase(),
-      sg: key === 'race' ? { l: '32.6%', b: '22%', w: '22.4%', ink: '#f2f2f2', label: '#8f8f8f', line: 'rgba(255,255,255,.35)' }
+      sg: key === 'race' ? { l: '32.6%', b: '17%', w: '22.4%', ink: '#f2f2f2', label: '#8f8f8f', line: 'rgba(255,255,255,.35)' }
         : { l: tx.l, b: '17%', w: tx.w, ink: tx.ink, label: tx.label, line: L.light ? 'rgba(20,30,50,.35)' : 'rgba(255,255,255,.3)' },
       sigSizeFront: name.length > 18 ? '2.6cqw' : name.length > 12 ? '3.1cqw' : '3.7cqw',
       sigSizeBack: name.length > 18 ? '4.4cqw' : name.length > 12 ? '5.2cqw' : '6.2cqw',
@@ -119,8 +119,8 @@ class Component extends DCLogic {
       
       qrSrc: p.qr || '', hasQr: !!p.qr,
       carText: p.car || '—',
-      carSize: (p.car || '').length > 34 ? '1.75cqw' : (p.car || '').length > 22 ? '2cqw' : '2.3cqw',
-      carSizeRace: (p.car || '').length > 34 ? '1.3cqw' : '1.55cqw', igText: ig ? '@' + ig : '', num: p.num || 'PM-0000-0000', issued: p.issued || '—',
+      carSize: (p.car || '').length > 34 ? '2.1cqw' : (p.car || '').length > 22 ? '2.4cqw' : '2.7cqw',
+      carSizeRace: (p.car || '').length > 34 ? '1.9cqw' : '2.2cqw', igText: ig ? '@' + ig : '', num: p.num || 'PM-0000-0000', issued: p.issued || '—',
       backBg: L.light ? 'linear-gradient(135deg,#f3f1ea,#e2e5ea)' : 'linear-gradient(135deg,#1d1f24,#0f1013)',
       backInk: L.light ? '#151a24' : '#f2f2f2', backAccent: key === 'black' ? '#cfcac0' : '#c62828',
       backLine: L.light ? 'rgba(20,30,50,.4)' : 'rgba(255,255,255,.35)',
