@@ -128,7 +128,8 @@ h2 { font-size:24px; font-weight:900; font-style:italic; font-stretch:112%; line
 .stp.legendary.got .st, .stp.epic.got .st { filter:drop-shadow(0 0 10px var(--glow)); }
 .rays { transform-origin:60px 60px; animation:spin 14s linear infinite; }
 .r-common { color:var(--common); } .r-uncommon { color:var(--uncommon); } .r-rare { color:var(--rare); } .r-epic { color:var(--epic); } .r-legendary { color:var(--legendary); }
-.legend-key { display:flex; flex-wrap:wrap; gap:6px 14px; margin:-4px 0 14px; font-weight:700; }
+.legend-key { display:flex; flex-wrap:wrap; gap:6px 14px; margin:-4px 0 6px; font-weight:700; }
+.bonus-note { margin:0 0 14px; }
 .legend-key span::before { content:''; display:inline-block; width:10px; height:10px; border-radius:50%; background:currentColor; margin-right:6px; }
 
 /* ---------- boards ---------- */
@@ -367,6 +368,8 @@ body.shake { animation:bodyshake .35s .32s; }
     founding_driver: '<rect x="9.2" y="0" width="5.6" height="2.8" rx=".7" fill="currentColor"/><path d="M12 2.8V35 M12 3.2C11 14 7.2 26 1.8 35 M12 3.2C11.5 15 9.6 26 6.9 35 M12 3.2C13 14 16.8 26 22.2 35 M12 3.2C12.5 15 14.4 26 17.1 35 M.5 35h23"/><path d="M21.4 3.2l.6 1.3 1.4.2-1 1 .2 1.4-1.2-.7-1.2.7.2-1.4-1-1 1.4-.2z" fill="currentColor" stroke="none"/>',
     season: '<path d="M12 2v20 M3.3 7l17.4 10 M3.3 17L20.7 7 M12 2l-2.5 2.5 M12 2l2.5 2.5 M12 22l-2.5-2.5 M12 22l2.5-2.5 M3.3 7l.9 3.4 M3.3 7l3.4-.9 M20.7 17l-.9-3.4 M20.7 17l-3.4.9 M3.3 17l3.4.9 M3.3 17l.9-3.4 M20.7 7l-3.4-.9 M20.7 7l-.9 3.4"/>'
   };
+  var BONUS = { common: 50, uncommon: 100, rare: 200, epic: 300, legendary: 500 };
+  function bonusOf(s) { return s && !s.season ? (BONUS[s.rarity] || 0) : 0; }
   var RCOL = { common: '#C9D3DA', uncommon: '#22E4FE', rare: '#FE7A2F', epic: '#B892FF', legendary: '#FFC93C' };
   function poly(n, r1, r2, rot) { var p = [], i, a, r; for (i = 0; i < n * (r2 ? 2 : 1); i++) { r = r2 && i % 2 ? r2 : r1; a = (i / (n * (r2 ? 2 : 1))) * Math.PI * 2 + (rot || 0); p.push((60 + Math.cos(a) * r).toFixed(1) + ',' + (60 + Math.sin(a) * r).toFixed(1)); } return p.join(' '); }
   function scallop() { var d = '', i, n = 22, a0, a1, r = 53; for (i = 0; i < n; i++) { a0 = i / n * Math.PI * 2; a1 = (i + 1) / n * Math.PI * 2;
@@ -454,7 +457,7 @@ body.shake { animation:bodyshake .35s .32s; }
           + '<b>' + esc(r.name) + '</b><span>' + (r.at ? num(r.at) + ' mi' : 'Start') + '</span><span class="sr">' + (cur ? ', your rank' : lock ? ', locked' : ', earned') + '</span></div>'; }).join('') + '</div></section>';
     // stamps
     h += '<section class="sec" aria-labelledby="h-stamps"><div class="sec-head"><div><div class="kick">Passport stamps</div><h2 id="h-stamps">Collect them all</h2></div><span class="meta">' + got.length + ' / ' + (base.length + stamps.filter(function (s) { return s.season; }).length) + '</span></div>'
-      + '<div class="legend-key"><span class="r-common">Common</span><span class="r-uncommon">Uncommon</span><span class="r-rare">Rare</span><span class="r-epic">Epic</span><span class="r-legendary">Legendary</span></div>'
+      + '<div class="legend-key"><span class="r-common">Common +50</span><span class="r-uncommon">Uncommon +100</span><span class="r-rare">Rare +200</span><span class="r-epic">Epic +300</span><span class="r-legendary">Legendary +500</span></div><p class="mute bonus-note">Every stamp pays bonus miles the first time you earn it.</p>'
       + '<div class="stamps">' + stamps.map(function (s, i) { return '<button type="button" class="stp ' + esc(s.rarity) + (s.earned ? ' got' : ' lock') + '" data-i="' + i + '" style="--r:' + rot(s.key) + ';--glow:' + (RCOL[s.rarity] || '#fff') + '66">'
         + '<div class="st">' + stampArt(s) + '</div>' + (s.earned ? '' : '<span class="lockico">' + LOCK + '</span>')
         + '<b>' + esc(s.name) + '</b><span class="rar r-' + esc(s.rarity) + '">' + esc(s.rarity) + '</span><span class="sr">' + (s.earned ? 'Earned' : 'Not earned yet') + '</span></button>'; }).join('') + '</div></section>';
@@ -498,9 +501,9 @@ body.shake { animation:bodyshake .35s .32s; }
   function openStamp(s) {
     if (!s) return; var d = $('#dlg');
     $('#dlg-art').innerHTML = stampArt(s); $('#dlg-art').style.opacity = s.earned ? 1 : .25; $('#dlg-art').style.filter = s.earned ? '' : 'grayscale(1)';
-    $('#dlg-k').textContent = (s.season ? 'Season · ' : '') + s.rarity; $('#dlg-k').style.color = RCOL[s.rarity] || '';
+    $('#dlg-k').textContent = (s.season ? 'Season · ' : '') + s.rarity + (bonusOf(s) ? ' · +' + bonusOf(s) + ' miles' : ''); $('#dlg-k').style.color = RCOL[s.rarity] || '';
     $('#dlg-h').textContent = s.name; $('#dlg-p').textContent = s.info || '';
-    $('#dlg-when').textContent = s.earned ? 'Stamped ' + fmtDate(s.at, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Not stamped yet.';
+    $('#dlg-when').textContent = s.earned ? 'Stamped ' + fmtDate(s.at, { month: 'short', day: 'numeric', year: 'numeric' }) + (bonusOf(s) ? ' · +' + bonusOf(s) + ' bonus miles paid' : '') : (bonusOf(s) ? 'Not stamped yet. Worth +' + bonusOf(s) + ' bonus miles.' : 'Not stamped yet.');
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
   }
   $('#dlg-x').addEventListener('click', function () { $('#dlg').close ? $('#dlg').close() : $('#dlg').removeAttribute('open'); });
@@ -521,7 +524,7 @@ if (!('closedBy' in HTMLDialogElement.prototype)) $('#dlg').addEventListener('cl
   function next() {
     var c = $('#cele'), it = queue.shift(); if (!it) { c.classList.remove('on', 'rank'); if (c.open) c.close(); return; }
     c.classList.remove('on'); void c.offsetWidth;
-    if (it.t === 'stamp') { $('#cele-art').innerHTML = stampArt(it.s, { flat: false }); $('#cele-k').textContent = 'New stamp · ' + it.s.rarity; $('#cele-k').style.color = RCOL[it.s.rarity]; $('#cele-h').textContent = it.s.name; $('#cele-p').textContent = it.s.info; c.classList.remove('rank'); }
+    if (it.t === 'stamp') { $('#cele-art').innerHTML = stampArt(it.s, { flat: false }); $('#cele-k').textContent = bonusOf(it.s) ? it.s.rarity + ' · +' + bonusOf(it.s) + ' miles' : 'New stamp · ' + it.s.rarity; $('#cele-k').style.color = RCOL[it.s.rarity]; $('#cele-h').textContent = it.s.name; $('#cele-p').textContent = it.s.info; c.classList.remove('rank'); }
     else { $('#cele-art').innerHTML = emblem(it.r.level); $('#cele-k').textContent = 'Rank up'; $('#cele-k').style.color = 'var(--cyan)'; $('#cele-h').textContent = it.r.name; $('#cele-p').textContent = it.r.next ? 'Next up: ' + it.r.next + ' at ' + num(it.r.next_at) + ' miles.' : 'Top rank. Legend status.'; c.classList.add('rank'); }
     if (!c.open) c.showModal(); c.classList.add('on'); $('#cele-go').focus();
     if (!RM) { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); }
