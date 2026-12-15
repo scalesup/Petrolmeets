@@ -166,18 +166,28 @@ const meetDesc = m => {
 };
 const appLinks = m => ({ apple: `https://maps.apple.com/?daddr=${m.lat},${m.lng}&q=${encodeURIComponent(m.venue || m.title)}&dirflg=d`, google: `https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}&travelmode=driving`, waze: `https://waze.com/ul?ll=${m.lat},${m.lng}&navigate=yes` });
 
+// schema.org Event for a meet: used on its own page and inside host pages (Google needs location etc. wherever an Event appears)
+function eventLd(m) {
+  const path = '/meets/' + m.slug + '/', n = noticeOf(m), ended = new Date(endOf(m)) < new Date(), free = freeOf(m);
+  const shareImg = m.private ? SITE + '/og.png' : `${SB}/functions/v1/og?m=${m.id}`;
+  const status = { cancelled: 'EventCancelled', postponed: 'EventPostponed' }[n] || 'EventScheduled';
+  const host = m.org ? { '@type': 'Organization', name: m.org.name || '@' + m.org.handle, ...(/^@?[A-Za-z0-9._]{2,30}$/.test(String(m.org.handle || '')) ? { url: 'https://www.instagram.com/' + String(m.org.handle).replace(/^@/, '') + '/' } : {}) } : null;
+  const offer = offerOf(m);
+  return { '@type': 'Event', name: m.title, startDate: iso(m.starts_at), endDate: iso(endOf(m)),
+    eventStatus: 'https://schema.org/' + status, eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', url: SITE + path, image: [shareImg, SITE + '/og.png'],
+    description: meetDesc(m),
+    location: { '@type': 'Place', name: m.private ? (m.area || 'Austin area') : (m.venue || m.address || m.area || 'Austin area'), address: m.private ? { '@type': 'PostalAddress', addressLocality: m.area, addressRegion: 'TX', addressCountry: 'US' } : postal(m),
+      ...(m.private ? {} : { geo: { '@type': 'GeoCoordinates', latitude: m.lat, longitude: m.lng } }) },
+    ...(host ? { organizer: host, performer: host } : {}),
+    ...(free !== null ? { isAccessibleForFree: free } : {}),
+    ...(offer && !ended && n !== 'cancelled' ? { offers: { ...offer, validFrom: iso(m.updated_at && new Date(m.updated_at) < new Date(m.starts_at) ? m.updated_at : m.starts_at) } } : {}) };   // no 'InStock' offer on a meet that's over or cancelled
+}
+
 function meetPage(m, others, cfg) {
   const path = '/meets/' + m.slug + '/', n = noticeOf(m), ended = new Date(endOf(m)) < new Date(), far = !inMetro(m), free = freeOf(m);
   const shareImg = m.private ? SITE + '/og.png' : `${SB}/functions/v1/og?m=${m.id}`;   // per-meet share card (Supabase 'og' function), Dec 11
   const status = { cancelled: 'EventCancelled', postponed: 'EventPostponed' }[n] || 'EventScheduled';
-  const ld = { '@context': 'https://schema.org', '@type': 'Event', name: m.title, startDate: iso(m.starts_at), endDate: iso(endOf(m)),
-    eventStatus: 'https://schema.org/' + status, eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', url: SITE + path, image: [shareImg, SITE + '/og.png'],
-    description: meetDesc(m),
-    location: { '@type': 'Place', name: m.private ? (m.area || 'Austin area') : (m.venue || m.address || m.area), address: m.private ? { '@type': 'PostalAddress', addressLocality: m.area, addressRegion: 'TX', addressCountry: 'US' } : postal(m),
-      ...(m.private ? {} : { geo: { '@type': 'GeoCoordinates', latitude: m.lat, longitude: m.lng } }) },
-    ...(m.org ? { organizer: { '@type': 'Organization', name: m.org.name || '@' + m.org.handle, ...(/^@?[A-Za-z0-9._]{2,30}$/.test(String(m.org.handle || '')) ? { url: 'https://www.instagram.com/' + String(m.org.handle).replace(/^@/, '') + '/' } : {}) } } : {}),
-    ...(free !== null ? { isAccessibleForFree: free } : {}),
-    ...(offerOf(m) && !ended && n !== 'cancelled' ? { offers: offerOf(m) } : {}) };   // no 'InStock' offer on a meet that's over or cancelled
+  const ld = { '@context': 'https://schema.org', ...eventLd(m) };
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Meets', item: SITE + '/meets/' }, { '@type': 'ListItem', position: 2, name: m.title, item: SITE + path }] };
   const L = !m.private && Number.isFinite(+m.lat) ? appLinks(m) : null;
   const kindLabel = m.kind === 'drive' ? 'Drive / cruise' : m.kind === 'event' ? 'Event' : 'Car meet';
@@ -662,7 +672,7 @@ function buildHubs(upcoming, past, cfg) {
     const sc = [...new Set(h.list.flatMap(m => (m.scenes || []).map(x => String(x).toLowerCase())).filter(x => SCENE_NAMES[x]))].map(x => SCENE_NAMES[x]);
     const snippet = `<a href="${SITE}${path}">See our meets on PetrolMeets</a>`;
     const ld = [{ '@context': 'https://schema.org', '@type': 'Organization', name: o.name || ig, url: SITE + path, ...(ig ? { sameAs: ['https://www.instagram.com/' + ig + '/'] } : {}),
-        event: upl.slice(0, 20).map(m => ({ '@type': 'Event', name: m.title, startDate: iso(m.starts_at), url: SITE + '/meets/' + m.slug + '/' })) },
+        event: upl.slice(0, 20).map(eventLd) },
       { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Meets', item: SITE + '/meets/' }, { '@type': 'ListItem', position: 2, name: o.name || ig, item: SITE + path }] }];
     const total = h.list.length, idx = upl.length > 0 || total >= 2;
     put(path.slice(1) + 'index.html', head({ title: `${o.name || ig} car meets | PetrolMeets`, desc: `Upcoming and past car meets hosted by ${o.name || ig}${ig ? ' (@' + ig + ')' : ''} around Austin, Texas.${sc.length ? ' ' + sc.join(', ') + '.' : ''}`, path, ld, on: 'meets', extra: idx ? '' : '<meta name="robots" content="noindex,follow">' })
