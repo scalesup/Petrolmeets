@@ -443,16 +443,16 @@ body.shake { animation:bodyshake .35s .32s; }
       + '<div class="name">' + esc(nm) + '</div><div class="rankname">Rank ' + rk.level + ' · ' + esc(rk.name) + '</div></div></div>'
       + (signed ? '<dl><dt>Driver No.</dt><dd>' + String(D.driver_no || 0).padStart(4, '0') + '</dd><dt>Member since</dt><dd>' + fmtDate(D.since, { month: 'long', year: 'numeric' }) + '</dd>'
         + (D.car ? '<dt>Ride</dt><dd>' + esc(D.car) + '</dd>' : '') + '</dl>' : '')
-      + '<div class="prog"><div class="prog-top"><span>' + num(miles) + ' REP</span><span class="mute">' + (rk.next ? num(rk.next_at) : 'Max rank') + '</span></div>'
+      + '<div class="prog"><div class="prog-top"><span>' + num(miles) + ' RP</span><span class="mute">' + (rk.next ? num(rk.next_at) : 'Max rank') + '</span></div>'
       + '<div class="bar" role="progressbar" aria-label="Progress to the next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i data-w="' + pct + '%"></i></div>'
-      + '<div class="prog-sub">' + (rk.next ? num(rk.next_at - miles) + ' REP to ' + esc(rk.next) : 'Top rank. You’re a Legend.') + '</div></div>'
+      + '<div class="prog-sub">' + (rk.next ? num(rk.next_at - miles) + ' RP to ' + esc(rk.next) : 'Top rank. You’re a Legend.') + '</div></div>'
       + '<div class="mrz" aria-hidden="true">' + esc(mrz) + '<br>' + esc(mrz2) + '</div></div></section>';
-    if (!signed) h += '<div class="card signin"><b>Start your passport</b><p>Sign in on PetrolMeets, then check in at meets and drive to earn REP, ranks and stamps.</p><a class="btn" href="/app/?account=1">Sign in</a></div>';
-    else h += '<div class="stats"><div class="card stat"><b>' + num(miles) + '</b><span>REP</span></div><div class="card stat"><b>' + num(Math.floor(D.odometer || 0)) + '</b><span>Mi driven</span></div>'
+    if (!signed) h += '<div class="card signin"><b>Start your passport</b><p>Sign in on PetrolMeets, then check in at meets and drive to earn RP, ranks and stamps.</p><a class="btn" href="/app/?account=1">Sign in</a></div>';
+    else h += '<div class="stats"><div class="card stat"><b>' + num(miles) + '</b><span>RP</span></div><div class="card stat"><b>' + num(Math.floor(D.odometer || 0)) + '</b><span>Mi driven</span></div>'
       + '<div class="card stat"><b>' + num(D.checkins) + '</b><span>Meets</span></div><div class="card stat"><b>' + got.length + '</b><span>Stamps</span></div></div>'
-      + '<div class="card drive"><div class="drv-top"><div><div class="kick">Today’s drive</div><b class="drv-n">' + (Math.round((D.drive_today || 0) * 10) / 10) + ' mi</b></div><b class="drv-rep">+' + Math.min(300, Math.floor(D.drive_today || 0)) + ' REP</b></div>'
+      + '<div class="card drive"><div class="drv-top"><div><div class="kick">Today’s drive</div><b class="drv-n">' + (Math.round((D.drive_today || 0) * 10) / 10) + ' mi</b></div><b class="drv-rep">+' + Math.min(300, Math.floor(D.drive_today || 0)) + ' RP</b></div>'
       + '<div class="bar drv-bar" aria-hidden="true"><i style="width:' + Math.min(100, (D.drive_today || 0) / 3) + '%"></i></div>'
-      + '<p class="mute">Up to 300 REP a day. Every mile you drive with PetrolMeets open is +1 REP. We only keep your daily total, never your route.</p>'
+      + '<p class="mute">Up to 300 RP a day. Every mile you drive with PetrolMeets open is +1 RP. We only keep your daily total, never your route.</p>'
       + '<button type="button" class="sw" role="switch" id="drv" aria-checked="' + (D.count_driving !== false) + '"><span><b>Count my driving</b></span><span class="knob" aria-hidden="true"></span></button></div>';
     // season
     h += '<section class="sec" aria-labelledby="h-season"><div class="sec-head"><div><div class="kick">Season ' + String(S.num || 1).padStart(2, '0') + ' · ' + esc(S.month || '') + '</div><h2 id="h-season">This month’s challenge</h2></div><span class="meta">' + daysLeft(S.ends) + ' days left</span></div>'
@@ -466,10 +466,10 @@ body.shake { animation:bodyshake .35s .32s; }
     h += '<section class="sec" aria-labelledby="h-ranks"><div class="sec-head"><div><div class="kick">Ranks</div><h2 id="h-ranks">The road to Legend</h2></div></div><div class="ranks" tabindex="0" aria-label="All ranks">'
       + (D.ranks || []).map(function (r) { var cur = r.level === rk.level, lock = r.level > rk.level;
         return '<div class="card rk' + (cur ? ' cur' : '') + (lock ? ' lock' : '') + '"><div class="emb">' + emblem(r.level) + '</div>' + (lock ? '<span class="lockico">' + LOCK + '</span>' : '')
-          + '<b>' + esc(r.name) + '</b><span>' + (r.at ? num(r.at) + ' REP' : 'Start') + '</span><span class="sr">' + (cur ? ', your rank' : lock ? ', locked' : ', earned') + '</span></div>'; }).join('') + '</div></section>';
+          + '<b>' + esc(r.name) + '</b><span>' + (r.at ? num(r.at) + ' RP' : 'Start') + '</span><span class="sr">' + (cur ? ', your rank' : lock ? ', locked' : ', earned') + '</span></div>'; }).join('') + '</div></section>';
     // stamps
     h += '<section class="sec" aria-labelledby="h-stamps"><div class="sec-head"><div><div class="kick">Passport stamps</div><h2 id="h-stamps">Collect them all</h2></div><span class="meta">' + got.length + ' / ' + (base.length + stamps.filter(function (s) { return s.season; }).length) + '</span></div>'
-      + '<div class="legend-key"><span class="r-common">Common +50</span><span class="r-uncommon">Uncommon +100</span><span class="r-rare">Rare +200</span><span class="r-epic">Epic +300</span><span class="r-legendary">Legendary +500</span></div><p class="mute bonus-note">Every stamp pays REP the first time you earn it. So does every mile you drive.</p>'
+      + '<div class="legend-key"><span class="r-common">Common +50</span><span class="r-uncommon">Uncommon +100</span><span class="r-rare">Rare +200</span><span class="r-epic">Epic +300</span><span class="r-legendary">Legendary +500</span></div><p class="mute bonus-note">RP means Reputation points. Every stamp pays RP the first time you earn it, and every mile you drive is +1 RP.</p>'
       + '<div class="stamps">' + stamps.map(function (s, i) { return '<button type="button" class="stp ' + esc(s.rarity) + (s.earned ? ' got' : ' lock') + '" data-i="' + i + '" style="--r:' + rot(s.key) + ';--glow:' + (RCOL[s.rarity] || '#fff') + '66">'
         + '<div class="st">' + stampArt(s) + '</div>' + (s.earned ? '' : '<span class="lockico">' + LOCK + '</span>')
         + '<b>' + esc(s.name) + '</b><span class="rar r-' + esc(s.rarity) + '">' + esc(s.rarity) + '</span><span class="sr">' + (s.earned ? 'Earned' : 'Not earned yet') + '</span></button>'; }).join('') + '</div></section>';
@@ -488,7 +488,7 @@ body.shake { animation:bodyshake .35s .32s; }
     var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { var k = 0; es.forEach(function (e) { if (e.isIntersecting) { e.target.style.setProperty('--d', (k++ * 0.09) + 's'); e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.35 }) : null;
     document.querySelectorAll('.stp.got').forEach(function (el) { if (io && !RM) io.observe(el); else el.classList.add('in'); });
     var drv = $('#drv'); if (drv) drv.addEventListener('click', async function () { var on = drv.getAttribute('aria-checked') !== 'true'; drv.setAttribute('aria-checked', String(on));
-      try { await rpc('set_count_driving', { p_on: on }); D.count_driving = on; try { localStorage.setItem('pm-count-drive', on ? '1' : '0'); } catch (e) {} toast(on ? 'Your driving counts toward REP.' : 'Driving won’t be counted.'); } catch (e) { drv.setAttribute('aria-checked', String(!on)); toast('Couldn’t save that. Try again.'); } });
+      try { await rpc('set_count_driving', { p_on: on }); D.count_driving = on; try { localStorage.setItem('pm-count-drive', on ? '1' : '0'); } catch (e) {} toast(on ? 'Your driving counts toward RP.' : 'Driving won’t be counted.'); } catch (e) { drv.setAttribute('aria-checked', String(!on)); toast('Couldn’t save that. Try again.'); } });
     document.querySelectorAll('.stp').forEach(function (el) { el.addEventListener('click', function () { openStamp(stamps[+el.getAttribute('data-i')]); }); });
     document.querySelectorAll('.chip').forEach(function (el) { el.addEventListener('click', function () { BOARD = el.getAttribute('data-b'); document.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c === el)); }); loadBoard(); }); });
     var cr = $('#crate'); cr.addEventListener('click', function () { cr.classList.remove('shake'); void cr.offsetWidth; cr.classList.add('shake'); toast('Still clearing customs. Check back soon.'); });
@@ -515,9 +515,9 @@ body.shake { animation:bodyshake .35s .32s; }
   function openStamp(s) {
     if (!s) return; var d = $('#dlg');
     $('#dlg-art').innerHTML = stampArt(s); $('#dlg-art').style.opacity = s.earned ? 1 : .25; $('#dlg-art').style.filter = s.earned ? '' : 'grayscale(1)';
-    $('#dlg-k').textContent = (s.season ? 'Season · ' : '') + s.rarity + (bonusOf(s) ? ' · +' + bonusOf(s) + ' REP' : ''); $('#dlg-k').style.color = RCOL[s.rarity] || '';
+    $('#dlg-k').textContent = (s.season ? 'Season · ' : '') + s.rarity + (bonusOf(s) ? ' · +' + bonusOf(s) + ' RP' : ''); $('#dlg-k').style.color = RCOL[s.rarity] || '';
     $('#dlg-h').textContent = s.name; $('#dlg-p').textContent = s.info || '';
-    $('#dlg-when').textContent = s.earned ? 'Stamped ' + fmtDate(s.at, { month: 'short', day: 'numeric', year: 'numeric' }) + (bonusOf(s) ? ' · +' + bonusOf(s) + ' REP paid' : '') : (bonusOf(s) ? 'Not stamped yet. Worth +' + bonusOf(s) + ' REP.' : 'Not stamped yet.');
+    $('#dlg-when').textContent = s.earned ? 'Stamped ' + fmtDate(s.at, { month: 'short', day: 'numeric', year: 'numeric' }) + (bonusOf(s) ? ' · +' + bonusOf(s) + ' RP paid' : '') : (bonusOf(s) ? 'Not stamped yet. Worth +' + bonusOf(s) + ' RP.' : 'Not stamped yet.');
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
   }
   $('#dlg-x').addEventListener('click', function () { $('#dlg').close ? $('#dlg').close() : $('#dlg').removeAttribute('open'); });
@@ -538,8 +538,8 @@ if (!('closedBy' in HTMLDialogElement.prototype)) $('#dlg').addEventListener('cl
   function next() {
     var c = $('#cele'), it = queue.shift(); if (!it) { c.classList.remove('on', 'rank'); if (c.open) c.close(); return; }
     c.classList.remove('on'); void c.offsetWidth;
-    if (it.t === 'stamp') { $('#cele-art').innerHTML = stampArt(it.s, { flat: false }); $('#cele-k').textContent = bonusOf(it.s) ? it.s.rarity + ' · +' + bonusOf(it.s) + ' REP' : 'New stamp · ' + it.s.rarity; $('#cele-k').style.color = RCOL[it.s.rarity]; $('#cele-h').textContent = it.s.name; $('#cele-p').textContent = it.s.info; c.classList.remove('rank'); }
-    else { $('#cele-art').innerHTML = emblem(it.r.level); $('#cele-k').textContent = 'Rank up'; $('#cele-k').style.color = 'var(--cyan)'; $('#cele-h').textContent = it.r.name; $('#cele-p').textContent = it.r.next ? 'Next up: ' + it.r.next + ' at ' + num(it.r.next_at) + ' REP.' : 'Top rank. Legend status.'; c.classList.add('rank'); }
+    if (it.t === 'stamp') { $('#cele-art').innerHTML = stampArt(it.s, { flat: false }); $('#cele-k').textContent = bonusOf(it.s) ? it.s.rarity + ' · +' + bonusOf(it.s) + ' RP' : 'New stamp · ' + it.s.rarity; $('#cele-k').style.color = RCOL[it.s.rarity]; $('#cele-h').textContent = it.s.name; $('#cele-p').textContent = it.s.info; c.classList.remove('rank'); }
+    else { $('#cele-art').innerHTML = emblem(it.r.level); $('#cele-k').textContent = 'Rank up'; $('#cele-k').style.color = 'var(--cyan)'; $('#cele-h').textContent = it.r.name; $('#cele-p').textContent = it.r.next ? 'Next up: ' + it.r.next + ' at ' + num(it.r.next_at) + ' RP.' : 'Top rank. Legend status.'; c.classList.add('rank'); }
     if (!c.open) c.showModal(); c.classList.add('on'); $('#cele-go').focus();
     if (!RM) { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); }
   }
@@ -553,7 +553,7 @@ if (!('closedBy' in HTMLDialogElement.prototype)) $('#dlg').addEventListener('cl
     if (!boardCache[b]) { el.innerHTML = '<div class="loading">Loading the board…</div>'; try { boardCache[b] = await rpc('passport_board', { p_board: b }); } catch (e) { el.innerHTML = '<p class="board-note">Couldn’t load the board. Pull to refresh or try again in a minute.</p>'; return; } }
     if (b !== BOARD) return; drawBoard(boardCache[b]);
   }
-  function valTxt(r, unit) { if (BOARD === 'crews') return num(r.miles) + ' REP'; var v = r.miles || 0; return num(v) + ' ' + (unit === 'mi' ? 'REP' : unit === 'meets' ? (v === 1 ? 'meet' : 'meets') : (v === 1 ? 'stamp' : 'stamps')); }
+  function valTxt(r, unit) { if (BOARD === 'crews') return num(r.miles) + ' RP'; var v = r.miles || 0; return num(v) + ' ' + (unit === 'mi' ? 'RP' : unit === 'meets' ? (v === 1 ? 'meet' : 'meets') : (v === 1 ? 'stamp' : 'stamps')); }
   function drawBoard(B) {
     var el = $('#board'); if (!B) { el.innerHTML = '<p class="board-note">Sign in to see the boards.</p>'; return; }
     var rows = B.rows || [], unit = B.unit || 'mi', top = rows.filter(function (r) { return r.pos <= 3; }).slice(0, 3), rest = rows.filter(function (r) { return top.indexOf(r) < 0; });
