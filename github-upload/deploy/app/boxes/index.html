@@ -385,11 +385,11 @@ body.shake { animation:bodyshake .35s .32s; }
   function carArt(it, w) {
     var R = window.PMRide; if (!R) return '';
     var ride = Object.assign({}, RIDE || R.DEFAULT, it.art || {});
-    return R.side(ride, { width: w });
+    return R.pic(ride, { width: w + 'px' });
   }
   function art(it, size) {
     if (it.kind === 'badge') return '<img src="' + esc(it.art && it.art.img) + '" alt="" width="' + size + '" height="' + size + '" style="display:block;border-radius:22%">';
-    if (it.kind === 'car') { var R = window.PMRide; return R ? R.side(Object.assign({}, RIDE || R.DEFAULT, { kind: it.art && it.art.kind }), { width: size * 1.6 }) : ''; }
+    if (it.kind === 'car') { var R = window.PMRide; return R ? R.pic(Object.assign({}, RIDE || R.DEFAULT, { kind: it.art && it.art.kind }), { width: (size * 1.6) + 'px' }) : ''; }
     if (it.kind === 'livery') return carArt(it, size * 1.6);
     if (it.kind === 'stamp') return stampArt(it, size);
     return '<svg viewBox="0 0 120 80" width="' + size * 1.4 + '" aria-hidden="true"><rect x="4" y="8" width="112" height="64" rx="10" fill="#22E4FE"/><circle cx="4" cy="40" r="10" fill="#1D1F25"/><circle cx="116" cy="40" r="10" fill="#1D1F25"/><text x="60" y="47" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="16" fill="#15161A">DEAL</text></svg>';
