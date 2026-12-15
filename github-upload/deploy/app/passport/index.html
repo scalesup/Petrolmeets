@@ -201,6 +201,9 @@ canvas.confetti { position:absolute; inset:0; width:100%; height:100%; pointer-e
 @keyframes shake { 0%,100% { transform:rotate(0); } 20% { transform:rotate(-7deg); } 40% { transform:rotate(6deg); } 60% { transform:rotate(-4deg); } 80% { transform:rotate(3deg); } }
 .parts h3 { font-size:24px; font-weight:900; font-style:italic; font-stretch:112%; line-height:1.1; margin-top:2px; }
 .parts p { margin-top:6px; color:var(--mute); }
+.partslink { color:var(--text); text-decoration:none; }
+.partslink:hover { border-color:rgba(34,228,254,.5); }
+.soon.go { display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:12px; border:0; background:#22E4FE; color:#0b1216; font-size:16px; }
 .soon { display:inline-block; margin-top:10px; padding:3px 10px; border-radius:7px; border:1px solid var(--orange); color:var(--orange); font-weight:800; }
 
 /* ---------- dialog + celebration ---------- */
@@ -484,8 +487,8 @@ body.shake { animation:bodyshake .35s .32s; }
     else h += '<div class="card board"><div class="finish"></div><p class="board-note">Sign in to see where you stand with your friends, your crew and everyone near you.</p></div>';
     h += '</section>';
     // parts box
-    h += '<section class="sec" aria-labelledby="h-parts"><div class="card parts"><button type="button" class="crate" id="crate" aria-label="Parts box, coming soon">' + crateArt() + '</button>'
-      + '<div><div class="kick">Parts boxes</div><h3 id="h-parts">Overnighted from Japan.</h3><p>Crates you earn at meets and crack open for rare stamps, car liveries and more.</p><span class="soon">Arriving soon</span></div></div></section>';
+    h += '<section class="sec" aria-labelledby="h-parts"><a class="card parts partslink" href="/app/boxes/"><span class="crate" aria-hidden="true">' + crateArt() + '</span>'
+      + '<div><div class="kick">Parts boxes</div><h3 id="h-parts">Overnighted from Japan.</h3><p>Every 2,500 RP drops a crate. Crack them open for liveries, badges, cars, box-only stamps and more.</p><span class="soon go">Open boxes ›</span></div></a></section>';
     $('#main').innerHTML = h;
     // animate bars, stamps
     requestAnimationFrame(function () { setTimeout(function () { document.querySelectorAll('.bar i[data-w]').forEach(function (b) { b.style.width = b.getAttribute('data-w'); }); }, 120); });
@@ -497,7 +500,6 @@ body.shake { animation:bodyshake .35s .32s; }
       try { await rpc('set_count_driving', { p_on: on }); D.count_driving = on; try { localStorage.setItem('pm-count-drive', on ? '1' : '0'); } catch (e) {} toast(on ? 'Your driving counts toward RP.' : 'Driving won’t be counted.'); } catch (e) { drv.setAttribute('aria-checked', String(!on)); toast('Couldn’t save that. Try again.'); } });
     document.querySelectorAll('.stp').forEach(function (el) { el.addEventListener('click', function () { openStamp(stamps[+el.getAttribute('data-i')]); }); });
     document.querySelectorAll('.chip').forEach(function (el) { el.addEventListener('click', function () { BOARD = el.getAttribute('data-b'); document.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c === el)); }); loadBoard(); }); });
-    var cr = $('#crate'); cr.addEventListener('click', function () { cr.classList.remove('shake'); void cr.offsetWidth; cr.classList.add('shake'); toast('Still clearing customs. Check back soon.'); });
     var cur = $('.rk.cur'); if (cur) { var sc = cur.parentNode; sc.scrollLeft = cur.offsetLeft - (sc.clientWidth - cur.clientWidth) / 2; }
     if (signed) { loadBoard(); celebrate(); }
   }
