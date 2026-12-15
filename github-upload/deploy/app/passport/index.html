@@ -71,6 +71,14 @@ h2 { font-size:24px; font-weight:900; font-style:italic; font-stretch:112%; line
 .stat { padding:12px 6px; text-align:center; }
 .stat b { display:block; font-size:24px; font-weight:900; font-style:italic; font-stretch:110%; line-height:1.1; }
 .stat span { color:var(--mute); font-weight:700; }
+.drive { margin-top:10px; padding:14px 0 0; overflow:hidden; }
+.drive .drv-top, .drive .drv-bar, .drive > p { margin:0 16px; }
+.drive .drv-top { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; }
+.drive .drv-n { font-size:24px; font-weight:900; font-style:italic; font-stretch:110%; }
+.drive .drv-bar { height:10px; border-radius:6px; background:rgba(255,255,255,.1); overflow:hidden; margin-top:10px; }
+.drive .drv-bar i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#FE5807,#FFC93C); }
+.drive > p { margin-top:10px; margin-bottom:6px; }
+.drive .drv-rep { color:var(--cyan); font-size:20px; font-weight:900; font-style:italic; white-space:nowrap; }
 
 /* ---------- emblems ---------- */
 .emb svg { width:100%; height:100%; display:block; overflow:visible; }
@@ -421,12 +429,12 @@ body.shake { animation:bodyshake .35s .32s; }
   // ---------- render ----------
   var D = null, BOARD = 'friends', boardCache = {};
   function render() {
-    var signed = !!D.signed_in, rk = D.rank || { level: 1, name: 'Learner’s Permit', at: 0, next: 'Daily Driver', next_at: 500 }, miles = D.miles || 0;
+    var signed = !!D.signed_in, rk = D.rank || { level: 1, name: 'Learner’s Permit', at: 0, next: 'Daily Driver', next_at: 1000 }, miles = D.rep != null ? D.rep : (D.miles || 0);
     var stamps = D.stamps || [], got = stamps.filter(function (s) { return s.earned; }), base = stamps.filter(function (s) { return !s.season; });
     var span = rk.next_at ? rk.next_at - rk.at : 1, pct = rk.next_at ? Math.min(100, Math.round((miles - rk.at) / span * 100)) : 100;
     var nm = signed ? D.name : 'Your name here', parts = String(nm).toUpperCase().replace(/[^A-Z ]/g, '').trim().split(/\s+/);
     var mrz = ('P<PMUSA<<' + (parts.length > 1 ? parts.slice(1).join('<') + '<<' + parts[0] : parts[0] || 'DRIVER') + '<'.repeat(40)).slice(0, 44);
-    var mrz2 = ((signed ? String(D.driver_no).padStart(6, '0') : '000000') + '<' + 'LVL' + rk.level + '<' + String(miles).padStart(6, '0') + 'MI' + '<'.repeat(40)).slice(0, 44);
+    var mrz2 = ((signed ? String(D.driver_no).padStart(6, '0') : '000000') + '<' + 'LVL' + rk.level + '<' + String(miles).padStart(6, '0') + 'RP' + '<'.repeat(40)).slice(0, 44);
     var S = D.season || {}, G = (S.goals && S.goals.goals) || [], gDone = G.filter(function (g) { return g.have >= g.need; }).length;
     var h = '';
     // cover
@@ -435,13 +443,17 @@ body.shake { animation:bodyshake .35s .32s; }
       + '<div class="name">' + esc(nm) + '</div><div class="rankname">Rank ' + rk.level + ' · ' + esc(rk.name) + '</div></div></div>'
       + (signed ? '<dl><dt>Driver No.</dt><dd>' + String(D.driver_no || 0).padStart(4, '0') + '</dd><dt>Member since</dt><dd>' + fmtDate(D.since, { month: 'long', year: 'numeric' }) + '</dd>'
         + (D.car ? '<dt>Ride</dt><dd>' + esc(D.car) + '</dd>' : '') + '</dl>' : '')
-      + '<div class="prog"><div class="prog-top"><span>' + num(miles) + ' miles</span><span class="mute">' + (rk.next ? num(rk.next_at) : 'Max rank') + '</span></div>'
+      + '<div class="prog"><div class="prog-top"><span>' + num(miles) + ' REP</span><span class="mute">' + (rk.next ? num(rk.next_at) : 'Max rank') + '</span></div>'
       + '<div class="bar" role="progressbar" aria-label="Progress to the next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i data-w="' + pct + '%"></i></div>'
-      + '<div class="prog-sub">' + (rk.next ? num(rk.next_at - miles) + ' miles to ' + esc(rk.next) : 'Top rank. You’re a Legend.') + '</div></div>'
+      + '<div class="prog-sub">' + (rk.next ? num(rk.next_at - miles) + ' REP to ' + esc(rk.next) : 'Top rank. You’re a Legend.') + '</div></div>'
       + '<div class="mrz" aria-hidden="true">' + esc(mrz) + '<br>' + esc(mrz2) + '</div></div></section>';
-    if (!signed) h += '<div class="card signin"><b>Start your passport</b><p>Sign in on PetrolMeets, then check in at meets to earn miles, ranks and stamps.</p><a class="btn" href="/app/?account=1">Sign in</a></div>';
-    else h += '<div class="stats"><div class="card stat"><b>' + num(miles) + '</b><span>Miles</span></div><div class="card stat"><b>' + num(D.checkins) + '</b><span>Check-ins</span></div>'
-      + '<div class="card stat"><b>' + got.length + '</b><span>Stamps</span></div><div class="card stat"><b>' + ((D.streak && D.streak.weeks) || 0) + '</b><span>Wknd run</span></div></div>';
+    if (!signed) h += '<div class="card signin"><b>Start your passport</b><p>Sign in on PetrolMeets, then check in at meets and drive to earn REP, ranks and stamps.</p><a class="btn" href="/app/?account=1">Sign in</a></div>';
+    else h += '<div class="stats"><div class="card stat"><b>' + num(miles) + '</b><span>REP</span></div><div class="card stat"><b>' + num(Math.floor(D.odometer || 0)) + '</b><span>Mi driven</span></div>'
+      + '<div class="card stat"><b>' + num(D.checkins) + '</b><span>Meets</span></div><div class="card stat"><b>' + got.length + '</b><span>Stamps</span></div></div>'
+      + '<div class="card drive"><div class="drv-top"><div><div class="kick">Today’s drive</div><b class="drv-n">' + (Math.round((D.drive_today || 0) * 10) / 10) + ' mi</b></div><b class="drv-rep">+' + Math.min(300, Math.floor(D.drive_today || 0)) + ' REP</b></div>'
+      + '<div class="bar drv-bar" aria-hidden="true"><i style="width:' + Math.min(100, (D.drive_today || 0) / 3) + '%"></i></div>'
+      + '<p class="mute">Up to 300 REP a day. Every mile you drive with PetrolMeets open is +1 REP. We only keep your daily total, never your route.</p>'
+      + '<button type="button" class="sw" role="switch" id="drv" aria-checked="' + (D.count_driving !== false) + '"><span><b>Count my driving</b></span><span class="knob" aria-hidden="true"></span></button></div>';
     // season
     h += '<section class="sec" aria-labelledby="h-season"><div class="sec-head"><div><div class="kick">Season ' + String(S.num || 1).padStart(2, '0') + ' · ' + esc(S.month || '') + '</div><h2 id="h-season">This month’s challenge</h2></div><span class="meta">' + daysLeft(S.ends) + ' days left</span></div>'
       + '<div class="card season"><svg class="snow" viewBox="0 0 24 24" fill="none" stroke="#22E4FE" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">' + ICON.season + '</svg>'
@@ -454,10 +466,10 @@ body.shake { animation:bodyshake .35s .32s; }
     h += '<section class="sec" aria-labelledby="h-ranks"><div class="sec-head"><div><div class="kick">Ranks</div><h2 id="h-ranks">The road to Legend</h2></div></div><div class="ranks" tabindex="0" aria-label="All ranks">'
       + (D.ranks || []).map(function (r) { var cur = r.level === rk.level, lock = r.level > rk.level;
         return '<div class="card rk' + (cur ? ' cur' : '') + (lock ? ' lock' : '') + '"><div class="emb">' + emblem(r.level) + '</div>' + (lock ? '<span class="lockico">' + LOCK + '</span>' : '')
-          + '<b>' + esc(r.name) + '</b><span>' + (r.at ? num(r.at) + ' mi' : 'Start') + '</span><span class="sr">' + (cur ? ', your rank' : lock ? ', locked' : ', earned') + '</span></div>'; }).join('') + '</div></section>';
+          + '<b>' + esc(r.name) + '</b><span>' + (r.at ? num(r.at) + ' REP' : 'Start') + '</span><span class="sr">' + (cur ? ', your rank' : lock ? ', locked' : ', earned') + '</span></div>'; }).join('') + '</div></section>';
     // stamps
     h += '<section class="sec" aria-labelledby="h-stamps"><div class="sec-head"><div><div class="kick">Passport stamps</div><h2 id="h-stamps">Collect them all</h2></div><span class="meta">' + got.length + ' / ' + (base.length + stamps.filter(function (s) { return s.season; }).length) + '</span></div>'
-      + '<div class="legend-key"><span class="r-common">Common +50</span><span class="r-uncommon">Uncommon +100</span><span class="r-rare">Rare +200</span><span class="r-epic">Epic +300</span><span class="r-legendary">Legendary +500</span></div><p class="mute bonus-note">Every stamp pays bonus miles the first time you earn it.</p>'
+      + '<div class="legend-key"><span class="r-common">Common +50</span><span class="r-uncommon">Uncommon +100</span><span class="r-rare">Rare +200</span><span class="r-epic">Epic +300</span><span class="r-legendary">Legendary +500</span></div><p class="mute bonus-note">Every stamp pays REP the first time you earn it. So does every mile you drive.</p>'
       + '<div class="stamps">' + stamps.map(function (s, i) { return '<button type="button" class="stp ' + esc(s.rarity) + (s.earned ? ' got' : ' lock') + '" data-i="' + i + '" style="--r:' + rot(s.key) + ';--glow:' + (RCOL[s.rarity] || '#fff') + '66">'
         + '<div class="st">' + stampArt(s) + '</div>' + (s.earned ? '' : '<span class="lockico">' + LOCK + '</span>')
         + '<b>' + esc(s.name) + '</b><span class="rar r-' + esc(s.rarity) + '">' + esc(s.rarity) + '</span><span class="sr">' + (s.earned ? 'Earned' : 'Not earned yet') + '</span></button>'; }).join('') + '</div></section>';
@@ -475,6 +487,8 @@ body.shake { animation:bodyshake .35s .32s; }
     requestAnimationFrame(function () { setTimeout(function () { document.querySelectorAll('.bar i[data-w]').forEach(function (b) { b.style.width = b.getAttribute('data-w'); }); }, 120); });
     var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { var k = 0; es.forEach(function (e) { if (e.isIntersecting) { e.target.style.setProperty('--d', (k++ * 0.09) + 's'); e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.35 }) : null;
     document.querySelectorAll('.stp.got').forEach(function (el) { if (io && !RM) io.observe(el); else el.classList.add('in'); });
+    var drv = $('#drv'); if (drv) drv.addEventListener('click', async function () { var on = drv.getAttribute('aria-checked') !== 'true'; drv.setAttribute('aria-checked', String(on));
+      try { await rpc('set_count_driving', { p_on: on }); D.count_driving = on; try { localStorage.setItem('pm-count-drive', on ? '1' : '0'); } catch (e) {} toast(on ? 'Your driving counts toward REP.' : 'Driving won’t be counted.'); } catch (e) { drv.setAttribute('aria-checked', String(!on)); toast('Couldn’t save that. Try again.'); } });
     document.querySelectorAll('.stp').forEach(function (el) { el.addEventListener('click', function () { openStamp(stamps[+el.getAttribute('data-i')]); }); });
     document.querySelectorAll('.chip').forEach(function (el) { el.addEventListener('click', function () { BOARD = el.getAttribute('data-b'); document.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c === el)); }); loadBoard(); }); });
     var cr = $('#crate'); cr.addEventListener('click', function () { cr.classList.remove('shake'); void cr.offsetWidth; cr.classList.add('shake'); toast('Still clearing customs. Check back soon.'); });
@@ -501,9 +515,9 @@ body.shake { animation:bodyshake .35s .32s; }
   function openStamp(s) {
     if (!s) return; var d = $('#dlg');
     $('#dlg-art').innerHTML = stampArt(s); $('#dlg-art').style.opacity = s.earned ? 1 : .25; $('#dlg-art').style.filter = s.earned ? '' : 'grayscale(1)';
-    $('#dlg-k').textContent = (s.season ? 'Season · ' : '') + s.rarity + (bonusOf(s) ? ' · +' + bonusOf(s) + ' miles' : ''); $('#dlg-k').style.color = RCOL[s.rarity] || '';
+    $('#dlg-k').textContent = (s.season ? 'Season · ' : '') + s.rarity + (bonusOf(s) ? ' · +' + bonusOf(s) + ' REP' : ''); $('#dlg-k').style.color = RCOL[s.rarity] || '';
     $('#dlg-h').textContent = s.name; $('#dlg-p').textContent = s.info || '';
-    $('#dlg-when').textContent = s.earned ? 'Stamped ' + fmtDate(s.at, { month: 'short', day: 'numeric', year: 'numeric' }) + (bonusOf(s) ? ' · +' + bonusOf(s) + ' bonus miles paid' : '') : (bonusOf(s) ? 'Not stamped yet. Worth +' + bonusOf(s) + ' bonus miles.' : 'Not stamped yet.');
+    $('#dlg-when').textContent = s.earned ? 'Stamped ' + fmtDate(s.at, { month: 'short', day: 'numeric', year: 'numeric' }) + (bonusOf(s) ? ' · +' + bonusOf(s) + ' REP paid' : '') : (bonusOf(s) ? 'Not stamped yet. Worth +' + bonusOf(s) + ' REP.' : 'Not stamped yet.');
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
   }
   $('#dlg-x').addEventListener('click', function () { $('#dlg').close ? $('#dlg').close() : $('#dlg').removeAttribute('open'); });
@@ -524,8 +538,8 @@ if (!('closedBy' in HTMLDialogElement.prototype)) $('#dlg').addEventListener('cl
   function next() {
     var c = $('#cele'), it = queue.shift(); if (!it) { c.classList.remove('on', 'rank'); if (c.open) c.close(); return; }
     c.classList.remove('on'); void c.offsetWidth;
-    if (it.t === 'stamp') { $('#cele-art').innerHTML = stampArt(it.s, { flat: false }); $('#cele-k').textContent = bonusOf(it.s) ? it.s.rarity + ' · +' + bonusOf(it.s) + ' miles' : 'New stamp · ' + it.s.rarity; $('#cele-k').style.color = RCOL[it.s.rarity]; $('#cele-h').textContent = it.s.name; $('#cele-p').textContent = it.s.info; c.classList.remove('rank'); }
-    else { $('#cele-art').innerHTML = emblem(it.r.level); $('#cele-k').textContent = 'Rank up'; $('#cele-k').style.color = 'var(--cyan)'; $('#cele-h').textContent = it.r.name; $('#cele-p').textContent = it.r.next ? 'Next up: ' + it.r.next + ' at ' + num(it.r.next_at) + ' miles.' : 'Top rank. Legend status.'; c.classList.add('rank'); }
+    if (it.t === 'stamp') { $('#cele-art').innerHTML = stampArt(it.s, { flat: false }); $('#cele-k').textContent = bonusOf(it.s) ? it.s.rarity + ' · +' + bonusOf(it.s) + ' REP' : 'New stamp · ' + it.s.rarity; $('#cele-k').style.color = RCOL[it.s.rarity]; $('#cele-h').textContent = it.s.name; $('#cele-p').textContent = it.s.info; c.classList.remove('rank'); }
+    else { $('#cele-art').innerHTML = emblem(it.r.level); $('#cele-k').textContent = 'Rank up'; $('#cele-k').style.color = 'var(--cyan)'; $('#cele-h').textContent = it.r.name; $('#cele-p').textContent = it.r.next ? 'Next up: ' + it.r.next + ' at ' + num(it.r.next_at) + ' REP.' : 'Top rank. Legend status.'; c.classList.add('rank'); }
     if (!c.open) c.showModal(); c.classList.add('on'); $('#cele-go').focus();
     if (!RM) { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); }
   }
@@ -539,7 +553,7 @@ if (!('closedBy' in HTMLDialogElement.prototype)) $('#dlg').addEventListener('cl
     if (!boardCache[b]) { el.innerHTML = '<div class="loading">Loading the board…</div>'; try { boardCache[b] = await rpc('passport_board', { p_board: b }); } catch (e) { el.innerHTML = '<p class="board-note">Couldn’t load the board. Pull to refresh or try again in a minute.</p>'; return; } }
     if (b !== BOARD) return; drawBoard(boardCache[b]);
   }
-  function valTxt(r, unit) { if (BOARD === 'crews') return num(r.miles) + ' mi'; var v = r.miles || 0; return num(v) + ' ' + (unit === 'mi' ? 'mi' : unit === 'meets' ? (v === 1 ? 'meet' : 'meets') : (v === 1 ? 'stamp' : 'stamps')); }
+  function valTxt(r, unit) { if (BOARD === 'crews') return num(r.miles) + ' REP'; var v = r.miles || 0; return num(v) + ' ' + (unit === 'mi' ? 'REP' : unit === 'meets' ? (v === 1 ? 'meet' : 'meets') : (v === 1 ? 'stamp' : 'stamps')); }
   function drawBoard(B) {
     var el = $('#board'); if (!B) { el.innerHTML = '<p class="board-note">Sign in to see the boards.</p>'; return; }
     var rows = B.rows || [], unit = B.unit || 'mi', top = rows.filter(function (r) { return r.pos <= 3; }).slice(0, 3), rest = rows.filter(function (r) { return top.indexOf(r) < 0; });
