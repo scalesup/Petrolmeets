@@ -174,7 +174,9 @@ h2 { font-size:24px; font-weight:900; font-style:italic; font-stretch:112%; line
 @keyframes rise { from { transform:scaleY(0); } to { transform:scaleY(1); } }
 @keyframes drop { from { opacity:0; transform:translateY(-26px); } to { opacity:1; transform:none; } }
 .flag { position:absolute; left:50%; top:10px; width:44px; margin-left:-92px; transform-origin:4px 50px; }
-.flag.r { margin-left:48px; transform:scaleX(-1); }
+.flag.r { margin-left:48px; transform:scaleX(-1); transform-origin:50% 50%; }
+.av .avb { width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
+.av.hasb { overflow:visible; }
 .flag .cloth { animation:wave 1.2s ease-in-out infinite alternate; transform-origin:6px 10px; }
 @keyframes wave { from { transform:skewY(-4deg) scaleX(.96); } to { transform:skewY(5deg) scaleX(1.02); } }
 .rows { list-style:none; padding:4px 12px 0; }
@@ -420,6 +422,10 @@ body.shake { animation:bodyshake .35s .32s; }
   }
 
   // ---------- small helpers ----------
+  // Equipped profile badge (from the board data) or the initial on a color.
+  function badgeOk(b) { return typeof b === 'string' && /^\/app\/badges\/[a-z0-9_]+\.webp$/.test(b); }
+  function avFace(r) { return badgeOk(r.badge) ? '<img class="avb" src="' + esc(r.badge) + '" alt="">' : initials(r.name); }
+  function avBg(r) { return badgeOk(r.badge) ? '#15161A' : avColor(r.name); }
   function initials(n) { var p = String(n || '?').trim().split(/\s+/); return esc(((p[0] || '?')[0] || '?').toUpperCase()); }
   var AVC = ['#22E4FE', '#FE7A2F', '#B892FF', '#FFC93C', '#7CF0B4', '#FF8FB8'];
   function avColor(n) { var h = 0, s = String(n || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return AVC[Math.abs(h) % AVC.length]; }
@@ -566,7 +572,7 @@ if (!('closedBy' in HTMLDialogElement.prototype)) $('#dlg').addEventListener('cl
     var el = $('#board'); if (!B) { el.innerHTML = '<p class="board-note">Sign in to see the boards.</p>'; return; }
     var rows = B.rows || [], unit = B.unit || 'mi', top = rows.filter(function (r) { return r.pos <= 3; }).slice(0, 3), rest = rows.filter(function (r) { return top.indexOf(r) < 0; });
     var spot = function (r, p) {
-      var av = r ? '<div class="av" style="background:' + avColor(r.name) + '">' + initials(r.name) + (p === 1 ? '<svg class="crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M3 20 L5 4 L12 11 L17 2 L22 11 L29 4 L31 20 Z" fill="url(#g-gold)" stroke="#15161A" stroke-width="2" stroke-linejoin="round"/></svg>' : '') + '</div>'
+      var av = r ? '<div class="av' + (badgeOk(r.badge) ? ' hasb' : '') + '" style="background:' + avBg(r) + '">' + avFace(r) + (p === 1 ? '<svg class="crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M3 20 L5 4 L12 11 L17 2 L22 11 L29 4 L31 20 Z" fill="url(#g-gold)" stroke="#15161A" stroke-width="2" stroke-linejoin="round"/></svg>' : '') + '</div>'
         : '<div class="av empty">?</div>';
       return '<div class="pod p' + p + '">' + av + '<div class="pn">' + (r ? esc(r.name || 'Crew') + (r.me ? ' <span class="me-tag">(you)</span>' : '') : 'Open spot') + '</div>'
         + '<div class="pv">' + (r ? valTxt(r, unit) : 'Up for grabs') + '</div><div class="block" aria-hidden="true">' + p + '</div></div>';
@@ -575,7 +581,7 @@ if (!('closedBy' in HTMLDialogElement.prototype)) $('#dlg').addEventListener('cl
     var flag = function (r) { return '<svg class="flag' + (r ? ' r' : '') + '" viewBox="0 0 60 64" aria-hidden="true"><path d="M5 4 V62" stroke="#B9B4BA" stroke-width="3" stroke-linecap="round"/><g class="cloth"><path d="M6 6 Q22 0 34 6 T58 6 V32 Q46 26 34 32 T6 32 Z" fill="url(#g-check)" stroke="#15161A" stroke-width="1.5"/></g></svg>'; };
     var h = '<div class="finish"></div><div class="board-sub">' + sub + '</div><div class="podium-wrap">' + flag(false) + flag(true)
       + '<div class="podium" role="list" aria-label="Top three">' + [spot(top[1], 2), spot(top[0], 1), spot(top[2], 3)].map(function (x) { return '<div role="listitem" style="display:contents">' + x + '</div>'; }).join('') + '</div><canvas class="confetti"></canvas></div>';
-    if (rest.length) h += '<ol class="rows">' + rest.map(function (r) { return '<li class="' + (r.me ? 'me' : '') + '"><span class="pos">' + r.pos + '</span><span class="av" style="background:' + avColor(r.name) + '">' + initials(r.name) + '</span>'
+    if (rest.length) h += '<ol class="rows">' + rest.map(function (r) { return '<li class="' + (r.me ? 'me' : '') + '"><span class="pos">' + r.pos + '</span><span class="av' + (badgeOk(r.badge) ? ' hasb' : '') + '" style="background:' + avBg(r) + '">' + avFace(r) + '</span>'
       + '<span class="nm"><b>' + esc(r.name || 'Crew') + (r.me ? ' (you)' : '') + '</b><span>' + esc(BOARD === 'crews' ? (r.members + (r.members === 1 ? ' member' : ' members')) : (r.rank || '')) + '</span></span><span class="v">' + valTxt(r, unit) + '</span></li>'; }).join('') + '</ol>';
     if (rows.length < 2) h += '<p class="board-note">' + (BOARD === 'friends' ? 'Add friends in the app to race them here.' : BOARD === 'crews' ? 'No crews have entered yet. Crew owners can enter in the app.' : 'Check in at meets to climb this board.') + '</p>';
     if (BOARD === 'all') h += '<button type="button" class="sw" role="switch" id="pub" aria-checked="' + !!B.public + '"><span><b>Show me on the Everyone board</b><br><span class="mute">First name and rank only</span></span><span class="knob" aria-hidden="true"></span></button>';
