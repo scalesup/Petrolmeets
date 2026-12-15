@@ -382,6 +382,8 @@ body.shake { animation:bodyshake .35s .32s; }
       + '<text font-family="Archivo" font-weight="800" font-size="8" letter-spacing="2" fill="currentColor"><textPath href="#' + id + 'b" startOffset="50%" text-anchor="middle">★ PARTS BOX ★</textPath></text>'
       + '<text x="60" y="66" text-anchor="middle" font-family="Archivo" font-style="italic" font-weight="900" font-size="17" fill="currentColor">' + esc(mid) + '</text></svg>';
   }
+  var RORD = { common: 0, rare: 1, epic: 2, legendary: 3 };
+  function byRarity(p, q) { return ((RORD[p.rarity] == null ? 9 : RORD[p.rarity]) - (RORD[q.rarity] == null ? 9 : RORD[q.rarity])) || String(p.name || '').localeCompare(String(q.name || '')); }
   function carArt(it, w) {
     var R = window.PMRide; if (!R) return '';
     var ride = Object.assign({}, RIDE || R.DEFAULT, it.art || {});
@@ -409,7 +411,7 @@ body.shake { animation:bodyshake .35s .32s; }
         return '<div class="card tier"><div class="art">' + crate(t) + '</div><div><h3 style="color:' + T.col + '">' + T.name + '</h3><p>' + T.sub + '</p><div class="acts"><button class="btn" type="button" data-buy="' + t + '"' + (can ? '' : ' disabled') + '>' + num(price) + ' RP</button><button class="ghost" type="button" data-odds="' + t + '" aria-expanded="false">Odds</button></div></div>'
           + '<div class="odds" id="odds-' + t + '">' + ['common', 'rare', 'epic', 'legendary'].map(function (r) { return '<div><span class="r-' + r + '" style="text-transform:capitalize">' + r + '</span><span>' + o[r] + '%</span></div>'; }).join('') + '</div></div>'; }).join('')
       + '</div></section>';
-    var shop = (D.shop || []).filter(function (x) { return x.kind === STAB; }), PR = { badge: 2000, livery: 5000, car: 10000 };
+    var shop = (D.shop || []).filter(function (x) { return x.kind === STAB; }).sort(byRarity), PR = { badge: 2000, livery: 5000, car: 10000 };
     h += '<section class="sec"><div class="sec-head"><div><div class="kick">Shop</div><h2>Buy outright</h2></div><span class="meta">' + num(PR[STAB]) + ' RP each</span></div>'
       + '<p class="meta" style="margin:0 0 10px;font-size:16px">Liveries can’t be bought. They only come out of parts boxes.</p>'
       + '<div class="tabs" role="tablist">' + [['badge', 'Badges'], ['car', 'Cars']].map(function (x) { return '<button role="tab" type="button" data-stab="' + x[0] + '" aria-selected="' + (STAB === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
@@ -418,7 +420,7 @@ body.shake { animation:bodyshake .35s .32s; }
       + '<div class="items shop-items">' + shop.map(function (it) { var can = !it.owned && D.spendable >= it.price;
         return '<div class="card item"><div class="art' + (it.owned ? '' : ' locked') + '">' + art(it, it.kind === 'badge' ? 72 : 84) + (it.owned ? '' : '<span class="lockcov" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>') + '</div><b>' + esc(it.name) + '</b><span class="rar r-' + it.rarity + '">' + it.rarity + '</span>'
           + '<div class="acts">' + (it.owned ? '<button class="ghost" type="button" disabled>Owned ✓</button>' : '<button class="btn" type="button" data-buyitem="' + esc(it.key) + '"' + (can ? '' : ' disabled') + '>' + num(it.price) + ' RP</button>') + '</div></div>'; }).join('') + '</div></section>';
-    var items = D.items.filter(function (it) { return it.kind === TAB; });
+    var items = D.items.filter(function (it) { return it.kind === TAB; }).sort(byRarity);
     h += '<section class="sec"><div class="sec-head"><div><div class="kick">Your garage</div><h2>What you’ve pulled</h2></div><span class="meta">' + D.items.length + ' items</span></div>'
       + '<div class="tabs" role="tablist">' + [['badge', 'Badges'], ['livery', 'Liveries'], ['car', 'Cars'], ['stamp', 'Stamps'], ['coupon', 'Deals']].map(function (x) { return '<button role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (TAB === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
     h += items.length ? '<div class="items">' + items.map(function (it) { var on = (it.kind === 'livery' && D.equipped === it.key) || (it.kind === 'badge' && D.badge === it.key) || (it.kind === 'car' && D.kind === (it.art && it.art.kind)), n = it.qty + it.gifted;
