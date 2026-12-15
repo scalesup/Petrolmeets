@@ -152,7 +152,12 @@
   function lum(hex) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, c => c + c) : h, 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
 
   // Full side-view avatar. opt.width (px or CSS), opt.shadow (ground shadow, default true)
+  // Dec 15: the simple drawn side-view cars are retired everywhere; side() and silhouette() now return the real car photo (repainted)
   function side(raw, opt) {
+    opt = opt || {}; const w = opt.width == null ? '100%' : (typeof opt.width === 'number' ? opt.width + 'px' : String(opt.width));
+    return '<span style="display:block;width:' + w + ';max-width:100%">' + pic(raw, { flip: opt.flip }) + '</span>';
+  }
+  function sideVector(raw, opt) {
     opt = opt || {}; const o = norm(raw), k = KINDS[o.kind], id = 'pmr' + Math.random().toString(36).slice(2, 7) + (++uid), b = body(k), c = colors(o);
     const w = opt.width == null ? '100%' : opt.width;
     let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 96" width="' + w + '" style="display:block;overflow:visible" role="img" aria-label="' + esc(k.name) + '">' +
@@ -180,6 +185,10 @@
   }
   // Flat silhouette for far-zoom markers and pickers.
   function silhouette(kind, paint, width) {
+    const w = width == null ? '100%' : (typeof width === 'number' ? width + 'px' : String(width));
+    return '<span style="display:block;width:' + w + ';max-width:100%">' + pic({ kind: kind, paint: paint || '#c6cfdc' }, { parts: false }) + '</span>';
+  }
+  function silhouetteVector(kind, paint, width) {
     const k = KINDS[kind] || KINDS[DEFAULT.kind];
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (k.x0 - 2) + ' 4 ' + (k.x1 - k.x0 + 4) + ' 84" width="' + (width || '100%') + '" style="display:block">' +
       '<path d="' + body(k) + '" fill="' + (paint || '#c6cfdc') + '" stroke="#000" stroke-opacity=".45" stroke-width="2"/>' +
