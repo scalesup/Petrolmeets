@@ -453,7 +453,8 @@ body.shake { animation:bodyshake .35s .32s; }
       + '<div class="card drive"><div class="drv-top"><div><div class="kick">Today’s drive</div><b class="drv-n">' + (Math.round((D.drive_today || 0) * 10) / 10) + ' mi</b></div><b class="drv-rep">+' + Math.min(300, Math.floor(D.drive_today || 0)) + ' RP</b></div>'
       + '<div class="bar drv-bar" aria-hidden="true"><i style="width:' + Math.min(100, (D.drive_today || 0) / 3) + '%"></i></div>'
       + '<p class="mute">Up to 300 RP a day. Every mile you drive with PetrolMeets open is +1 RP. We only keep your daily total, never your route.</p>'
-      + '<button type="button" class="sw" role="switch" id="drv" aria-checked="' + (D.count_driving !== false) + '"><span><b>Count my driving</b></span><span class="knob" aria-hidden="true"></span></button></div>';
+      + '<button type="button" class="sw" role="switch" id="drv" aria-checked="' + (D.count_driving !== false) + '"><span><b>Count my driving</b></span><span class="knob" aria-hidden="true"></span></button>'
+      + '<button type="button" class="sw" role="switch" id="shr" aria-checked="' + (D.share_stats !== false) + '"><span><b>Share my rank and stats</b><br><span class="mute">Off hides you from every leaderboard</span></span><span class="knob" aria-hidden="true"></span></button></div>';
     // season
     h += '<section class="sec" aria-labelledby="h-season"><div class="sec-head"><div><div class="kick">Season ' + String(S.num || 1).padStart(2, '0') + ' · ' + esc(S.month || '') + '</div><h2 id="h-season">This month’s challenge</h2></div><span class="meta">' + daysLeft(S.ends) + ' days left</span></div>'
       + '<div class="card season"><svg class="snow" viewBox="0 0 24 24" fill="none" stroke="#22E4FE" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">' + ICON.season + '</svg>'
@@ -487,6 +488,8 @@ body.shake { animation:bodyshake .35s .32s; }
     requestAnimationFrame(function () { setTimeout(function () { document.querySelectorAll('.bar i[data-w]').forEach(function (b) { b.style.width = b.getAttribute('data-w'); }); }, 120); });
     var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { var k = 0; es.forEach(function (e) { if (e.isIntersecting) { e.target.style.setProperty('--d', (k++ * 0.09) + 's'); e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.35 }) : null;
     document.querySelectorAll('.stp.got').forEach(function (el) { if (io && !RM) io.observe(el); else el.classList.add('in'); });
+    var shr = $('#shr'); if (shr) shr.addEventListener('click', async function () { var on = shr.getAttribute('aria-checked') !== 'true'; shr.setAttribute('aria-checked', String(on));
+      try { await rpc('set_share_stats', { p_on: on }); D.share_stats = on; boardCache = {}; loadBoard(); toast(on ? 'Your rank and stats are visible again.' : 'You’re hidden from leaderboards.'); } catch (e) { shr.setAttribute('aria-checked', String(!on)); toast('Couldn’t save that. Try again.'); } });
     var drv = $('#drv'); if (drv) drv.addEventListener('click', async function () { var on = drv.getAttribute('aria-checked') !== 'true'; drv.setAttribute('aria-checked', String(on));
       try { await rpc('set_count_driving', { p_on: on }); D.count_driving = on; try { localStorage.setItem('pm-count-drive', on ? '1' : '0'); } catch (e) {} toast(on ? 'Your driving counts toward RP.' : 'Driving won’t be counted.'); } catch (e) { drv.setAttribute('aria-checked', String(!on)); toast('Couldn’t save that. Try again.'); } });
     document.querySelectorAll('.stp').forEach(function (el) { el.addEventListener('click', function () { openStamp(stamps[+el.getAttribute('data-i')]); }); });
