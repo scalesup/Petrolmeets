@@ -125,7 +125,24 @@
       var E = { ok: '', locked: 'This meet can’t be edited anymore.', forbidden: 'This isn’t one of your meets.', not_live: 'Only live meets can be edited.', title: 'The title needs 3 to 120 characters.',
         time: 'That start time doesn’t work. Pick a time from now up to a year out.', end: 'The end time must be after the start, and within 24 hours.', blocked: 'That text isn’t allowed. Try different wording.' };
       if (r !== 'ok') return r === 'title' ? bad('#e-title', E[r]) : r === 'time' ? bad('#e-start', E[r]) : r === 'end' ? bad('#e-end', E[r]) : say(E[r] || 'Couldn’t save (' + r + ').', true);
-      S.edit = null; say('Saved. The meet page and the map update within the hour.'); load();
+      var about = ($('#e-about') ? $('#e-about').value : '').trim();
+      if (about !== (m.about || '').trim()) {
+        var ra = await rpc('set_meet_about', { p_meet: m.id, p_text: about });
+        if (ra !== 'ok') return bad('#e-about', ra === 'too_long' ? 'Keep the description under 400 characters.' : ra === 'bad_words' ? 'That description has words we can’t post. Try different wording.' : 'The details saved, but the description didn’t (' + ra + ').');
+      }
+      S.edit = null; say('Saved. The meet page and the map update in a few minutes.'); load();
+    } catch (x) { S.busy = false; say('Couldn’t save: ' + x.message, true); }
+  }
+  async function saveHu(e, down) {
+    if (e) e.preventDefault(); if (S.busy || !S.hu) return;
+    var m = S.hu, text = down ? '' : ($('#hu-text').value || '').trim();
+    if (!down && !text) return bad('#hu-text', 'Write the heads up first, or choose Not now.');
+    S.busy = true; say(down ? 'Taking it down…' : 'Posting…');
+    try {
+      var r = await rpc('set_meet_headsup', { p_meet: m.id, p_text: text });
+      S.busy = false;
+      if (r !== 'ok') return r === 'too_long' ? bad('#hu-text', 'Keep it under 280 characters.') : r === 'bad_words' ? bad('#hu-text', 'That has words we can’t post. Try different wording.') : say(r === 'forbidden' ? 'This isn’t one of your meets.' : 'Couldn’t save (' + r + ').', true);
+      S.hu = null; say(down ? 'Taken down.' : 'Posted. It’s at the top of the meet page in the app now, and on the website within a few minutes. Drivers going get a notification.'); load();
     } catch (x) { S.busy = false; say('Couldn’t save: ' + x.message, true); }
   }
   async function setStatus(m, action) {
@@ -243,12 +260,13 @@
     if ((x = $('#f-claim'))) x.addEventListener('submit', startClaim);
     if ((x = $('#b-check'))) x.addEventListener('click', checkBio);
     if ((x = $('#b-copy'))) x.addEventListener('click', function () { try { navigator.clipboard.writeText(S.claim.code); say('Copied ' + S.claim.code + '.'); } catch (e) { say('Copy failed. The code is ' + S.claim.code + '.'); } });
+    if ((x = $('#f-hu'))) { x.addEventListener('submit', function (e) { saveHu(e, false); }); if ($('#hu-down')) $('#hu-down').addEventListener('click', function () { saveHu(null, true); }); $('#hu-cancel').addEventListener('click', function () { S.hu = null; say(''); render(); }); setTimeout(function () { var t = $('#hu-text'); t && t.focus(); }, 30); }
     if ((x = $('#f-edit'))) { x.addEventListener('submit', saveEdit); $('#e-cancel').addEventListener('click', function () { S.edit = null; say(''); }); setTimeout(function () { var t = $('#e-date'); t && t.focus(); }, 30); }
     document.querySelectorAll('[data-act]').forEach(function (b) {
       b.addEventListener('click', function () {
         var m = d.meets.filter(function (z) { return z.id === b.getAttribute('data-id'); })[0]; if (!m) return;
         var a = b.getAttribute('data-act');
-        if (a === 'edit') { S.edit = m; S.msg = ''; render(); } else setStatus(m, a);
+        if (a === 'edit') { S.edit = m; S.hu = null; S.msg = ''; render(); } else if (a === 'hu') { S.hu = m; S.edit = null; S.msg = ''; render(); } else setStatus(m, a);
       });
     });
   }
@@ -274,15 +292,21 @@
     return '<p class="hstat">' + (bits.length ? bits.join(' · ') : 'No views yet. Share the meet page to get it seen.') + '</p>';
   }
   function card(m, past) {
-    var cancelled = m.status === 'cancelled', editing = S.edit && S.edit.id === m.id;
+    var cancelled = m.status === 'cancelled', editing = S.edit && S.edit.id === m.id, huing = S.hu && S.hu.id === m.id;
     var when = fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + fmt(m.starts_at, { hour: 'numeric', minute: '2-digit' }) + (m.ends_at ? '–' + fmt(m.ends_at, { hour: 'numeric', minute: '2-digit' }) : '');
     var h = '<li class="card hmeet"><span class="k">' + esc(when) + (cancelled ? ' · Cancelled' : '') + (m.series ? ' · Repeats' : '') + '</span>'
-      + '<div class="t"><a href="/meets/' + esc(m.slug) + '/">' + esc(m.title) + '</a></div><span class="mute">' + esc(m.venue || '') + (m.entry_fee ? ' · ' + esc(m.entry_fee) : '') + '</span>' + statLine(m);
-    if (!past && !editing) h += '<div class="hrow">' + (cancelled ? '<button class="btn line" type="button" data-act="restore" data-id="' + m.id + '">Put it back on</button>'
-        : '<button class="btn line" type="button" data-act="edit" data-id="' + m.id + '">Edit time or details</button><button class="btn line" type="button" data-act="cancel" data-id="' + m.id + '">Cancel this date</button>') + '</div>';
+      + '<div class="t"><a href="/meets/' + esc(m.slug) + '/">' + esc(m.title) + '</a></div><span class="mute">' + esc(m.venue || '') + (m.entry_fee ? ' · ' + esc(m.entry_fee) : '') + '</span>' + (m.about ? '<p class="habout">' + esc(m.about) + '</p>' : '') + statLine(m)
+      + (m.headsup && !past ? '<div class="hhu"><b>Heads up, live on the meet page</b>' + esc(m.headsup) + '</div>' : '');
+    if (!past && !editing && !huing) h += '<div class="hrow">' + (cancelled ? '<button class="btn line" type="button" data-act="restore" data-id="' + m.id + '">Put it back on</button>'
+        : '<button class="btn line" type="button" data-act="hu" data-id="' + m.id + '">' + (m.headsup ? 'Change the heads up' : 'Post a heads up') + '</button><button class="btn line" type="button" data-act="edit" data-id="' + m.id + '">Edit time or details</button><button class="btn line" type="button" data-act="cancel" data-id="' + m.id + '">Cancel this date</button>') + '</div>';
+    if (huing) h += '<form id="f-hu" novalidate class="hedit"><label for="hu-text">Heads up for everyone coming</label>'
+      + '<textarea id="hu-text" maxlength="280" aria-invalid="false" placeholder="Back lot is open tonight. Come in off Menchaca, not the main drive.">' + esc(m.headsup || '') + '</textarea>'
+      + '<p class="mute" style="font-size:15px;margin:8px 0 0">Shows at the top of the meet page for anyone who opens it. Drivers who tapped Going get a notification. Up to 280 characters.</p>'
+      + '<div class="hrow"><button class="btn" type="submit">' + (m.headsup ? 'Update it' : 'Post it') + '</button>' + (m.headsup ? '<button class="btn line" type="button" id="hu-down">Take it down</button>' : '') + '<button class="btn line" type="button" id="hu-cancel">Not now</button></div></form>';
     if (editing) h += '<form id="f-edit" novalidate class="hedit"><label for="e-title">Title</label><input id="e-title" maxlength="120" value="' + esc(m.title) + '">'
       + '<div class="hgrid"><div><label for="e-date">Date</label><input id="e-date" type="date" value="' + ymd(m.starts_at) + '"></div><div><label for="e-start">Starts</label><input id="e-start" type="time" value="' + hm(m.starts_at) + '"></div><div><label for="e-end">Ends (optional)</label><input id="e-end" type="time" value="' + (m.ends_at ? hm(m.ends_at) : '') + '"></div></div>'
       + '<label for="e-fee">Entry (optional)</label><input id="e-fee" maxlength="60" placeholder="Free, $10 show car…" value="' + esc(m.entry_fee || '') + '">'
+      + '<label for="e-about" style="margin-top:12px">About this meet (optional)</label><textarea id="e-about" maxlength="400" aria-invalid="false" placeholder="What to expect: the vibe, the cars, food, anything drivers should know.">' + esc(m.about || '') + '</textarea>'
       + '<p class="mute" style="font-size:15px;margin:8px 0 0">Times are Central. Need to change the place? Email <a href="mailto:info@petrolmeets.com?subject=' + encodeURIComponent('New place for ' + m.title) + '">info@petrolmeets.com</a>.</p>'
       + '<div class="hrow"><button class="btn" type="submit">Save changes</button><button class="btn line" type="button" id="e-cancel">Don’t change</button></div></form>';
     return h + '</li>';

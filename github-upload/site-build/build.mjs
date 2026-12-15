@@ -81,6 +81,8 @@ h2{font-weight:900;font-style:italic;font-stretch:118%;font-size:clamp(24px,3.4v
 .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px 16px;margin:0}.row dt{color:var(--mute);font-size:14px;font-weight:700;padding-top:2px}.row dd{margin:0}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.btn{min-height:48px;padding:0 18px;display:inline-flex;align-items:center;border-radius:12px;background:var(--cyan);color:#15161A;font-size:16px;font-weight:700;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -3px 0 rgba(0,120,140,.25) inset}.btn:hover{color:#15161A}
 .btn.red{background:var(--solid);color:var(--on-solid);box-shadow:none}.btn.line{background:var(--well);color:var(--ink);box-shadow:0 1px 0 var(--hi) inset,0 -2px 0 rgba(0,0,0,.08) inset}
+.about{font-size:18px;line-height:1.5;margin:10px 0 4px;max-width:62ch;white-space:pre-line;text-wrap:pretty}
+.hu{border-radius:12px;padding:12px 16px;margin:12px 0;background:var(--card);box-shadow:inset 0 0 0 2px var(--orange)}.hu b{font-size:16px;font-weight:800}.hu div{margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
 .notice{background:var(--n-bg);box-shadow:inset 0 0 0 1.5px #F5B301;border-radius:12px;padding:12px 16px;margin:12px 0}.notice b{color:var(--n-ink);font-size:15px;font-weight:800}
 ul.list{list-style:none;padding:0;margin:0;display:grid;gap:12px}ul.list a{display:block;color:var(--ink);transition:transform .2s}ul.list a:hover{transform:translateY(-2px)}ul.list .t{font-weight:700;font-size:19px;letter-spacing:-.01em;margin:4px 0 2px}
 .dash{height:6px;margin:26px 0 0;background:repeating-linear-gradient(90deg,var(--orange) 0 34px,transparent 34px 56px);transform:skewX(-24deg);opacity:.9}
@@ -158,6 +160,7 @@ function md(src, sponsored) {
 
 const meetDesc = m => {
   const n = noticeOf(m);
+  if (m.about) return (n ? NOTICE[n] + ': ' : '') + `${m.title} · ${day(m.starts_at)} ${time(m.starts_at)}, ${m.area || 'Austin'}. ${String(m.about).replace(/\s+/g, ' ').slice(0, 150)}`;
   return (n ? NOTICE[n] + ': ' : '') + `${m.title} — ${m.kind === 'drive' ? 'a car cruise' : m.kind === 'event' ? 'a car event' : 'a car meet'} on ${day(m.starts_at)} at ${time(m.starts_at)} in ${m.area || 'Austin'}${m.scenes?.length ? ' · ' + m.scenes.join(', ') : ''}. Time, place and host on PetrolMeets.`;
 };
 const appLinks = m => ({ apple: `https://maps.apple.com/?daddr=${m.lat},${m.lng}&q=${encodeURIComponent(m.venue || m.title)}&dirflg=d`, google: `https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}&travelmode=driving`, waze: `https://waze.com/ul?ll=${m.lat},${m.lng}&navigate=yes` });
@@ -180,6 +183,8 @@ function meetPage(m, others, cfg) {
   return head({ title: `${n ? NOTICE[n] + ': ' : ''}${m.title} · ${fmt(m.starts_at, { weekday: 'short', month: 'short', day: 'numeric' })} · ${m.area || 'Austin'} car meet | PetrolMeets`, desc: meetDesc(m), path, image: shareImg, ld: [ld, crumbs], type: 'event', on: 'meets' })
     + `<main id="main" tabindex="-1" class="w" style="padding-top:36px"><div class="k">${esc(kindLabel)} · ${esc(m.area || 'Austin area')}${far ? ' · Road trip, ' + Math.round(miles(m)) + ' mi from Austin' : ''}</div><h1>${esc(m.title)}</h1>`
     + (n ? `<div class="notice" role="status"><b>${esc(NOTICE[n])}</b>${m.notice_note ? `<div style="margin-top:4px">${esc(m.notice_note)}</div>` : ''}</div>` : '')
+    + (m.about ? `<p class="about">${esc(m.about)}</p>` : '')
+    + (m.headsup && !ended ? `<section class="hu" aria-label="Heads up from the host"><b>Heads up from the host</b>${m.headsup_at ? ` <span class="mute">· ${esc(fmt(m.headsup_at, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</span>` : ''}<div>${esc(m.headsup)}</div></section>` : '')
     + (ended ? `<div class="notice"><b>This meet has ended</b><div style="margin-top:4px">See what’s on next below.</div></div>` : '')
     + `<div class="card"><dl class="row"><dt>When</dt><dd><b>${esc(day(m.starts_at))}</b><br>${esc(time(m.starts_at))}${m.ends_at ? ' – ' + esc(time(m.ends_at)) : ''} Central</dd>`
     + `<dt>Where</dt><dd>${m.private ? `${esc(m.area || 'Austin area')}<br><span class="mute">Private meet: the host shares the spot with approved guests.</span>` : (m.venue && m.venue !== m.address ? `<b>${esc(m.venue)}</b>${m.address ? '<br>' + esc(m.address) : ''}` : `<b>${esc(m.address || m.venue || '')}</b>`)}</dd>`
@@ -475,6 +480,8 @@ function faqFor(place, list, up) {
 // Fresh, factual pages every week with no outreach. A weekend page is indexed once it has 3+ meets.
 // ---------- /host/: host tools on the website (Dec 12). Sign in with an email code, claim your page, manage your meets. ----------
 const HOST_CSS = '<style>.hcard{background:var(--card,#fff);border:1px solid var(--rule);border-radius:16px;padding:18px;margin:0 0 16px}.hcard summary{cursor:pointer;min-height:44px;display:flex;align-items:center}'
+  + '#host-app textarea{width:100%;box-sizing:border-box;min-height:96px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--well,#fff);color:var(--ink);font-size:16px;font-family:inherit;line-height:1.45;resize:vertical}#host-app textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}'
+  + '.hhu{margin:10px 0 0;padding:10px 12px;border-radius:10px;box-shadow:inset 0 0 0 2px var(--orange)}.hhu b{display:block}.habout{margin:8px 0 0;white-space:pre-line}'
   + '#host-app label{display:block;font-weight:700;margin:0 0 6px}#host-app input,#host-app select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--well,#fff);color:var(--ink);font-size:16px;font-family:inherit}'
   + '#host-app input:focus-visible,#host-app select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.hrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.hrow .btn{padding:0 18px}'
   + '.hcode{font:800 32px/1.1 ui-monospace,monospace;letter-spacing:2px;margin:4px 0 14px}.herr{color:var(--hot);font-weight:700}.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:44px}'
@@ -506,7 +513,7 @@ function icsFold(line) {   // lines over 75 bytes continue on the next line afte
 function icsEvent(m) {
   const n = noticeOf(m), cancelled = n === 'cancelled' || m.status === 'cancelled', url = SITE + '/meets/' + m.slug + '/';
   const where = m.private ? (m.area || 'Austin area') + ' (private meet: the host shares the spot with approved guests)' : (m.venue && m.address && !String(m.address).toLowerCase().startsWith(String(m.venue).toLowerCase()) ? m.venue + ', ' + m.address : m.address || m.venue || m.area || '');
-  const desc = [n ? NOTICE[n] + (m.notice_note ? ': ' + m.notice_note : '') : '', m.entry ? 'Entry: ' + m.entry : '', m.org ? 'Host: ' + (m.org.name || '@' + String(m.org.handle || '').replace(/^@/, '')) : '',
+  const desc = [n ? NOTICE[n] + (m.notice_note ? ': ' + m.notice_note : '') : '', m.headsup ? 'Heads up from the host: ' + m.headsup : '', m.about || '', m.entry ? 'Entry: ' + m.entry : '', m.org ? 'Host: ' + (m.org.name || '@' + String(m.org.handle || '').replace(/^@/, '')) : '',
     'Details and directions: ' + url, 'Plans change. Check the host’s post before you go.'].filter(Boolean).join('\n');
   return ['BEGIN:VEVENT', 'UID:' + m.id + '@petrolmeets.com', 'DTSTAMP:' + icsDT(Date.now()), 'LAST-MODIFIED:' + icsDT(m.updated_at || Date.now()),
     'DTSTART:' + icsDT(m.starts_at), 'DTEND:' + icsDT(endOf(m)), 'SUMMARY:' + icsEsc((cancelled ? 'CANCELED: ' : n ? NOTICE[n] + ': ' : '') + m.title), 'LOCATION:' + icsEsc(where),
