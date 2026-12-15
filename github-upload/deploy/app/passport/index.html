@@ -175,8 +175,9 @@ h2 { font-size:24px; font-weight:900; font-style:italic; font-stretch:112%; line
 @keyframes drop { from { opacity:0; transform:translateY(-26px); } to { opacity:1; transform:none; } }
 .flag { position:absolute; left:50%; top:10px; width:44px; margin-left:-92px; transform-origin:4px 50px; }
 .flag.r { margin-left:48px; transform:scaleX(-1); transform-origin:50% 50%; }
-.av .avb { width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; }
-.av.hasb { overflow:visible; }
+.av .avb { width:100%; height:100%; object-fit:contain; display:block; filter:drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+.av.hasb, .pod.p1 .av.hasb, .pod.p2 .av.hasb, .pod.p3 .av.hasb, .rows .av.hasb { border:0 !important; border-radius:0; background:transparent !important; box-shadow:none !important; overflow:visible; }
+.pod .av.hasb { width:66px; height:66px; } .pod.p1 .av.hasb { width:82px; height:82px; }
 .flag .cloth { animation:wave 1.2s ease-in-out infinite alternate; transform-origin:6px 10px; }
 @keyframes wave { from { transform:skewY(-4deg) scaleX(.96); } to { transform:skewY(5deg) scaleX(1.02); } }
 .rows { list-style:none; padding:4px 12px 0; }
