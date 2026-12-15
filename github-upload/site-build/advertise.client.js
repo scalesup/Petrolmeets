@@ -17,7 +17,7 @@
   var TERMS = {
     ticker: function (w) { return ['Your business name, a short pitch (60 characters) and a link in the sponsor ticker on every page.', 'Runs ' + w + ' full ' + (w === 1 ? 'week' : 'weeks') + ', starting when we approve it (usually within one business day).', 'Clicks carry utm_source=petrolmeets so you can see them in your own analytics. Links that already have UTM tags are used as given.', 'You get the view and click counts when it ends.']; },
     newsletter: function (w) { return ['Your name, pitch and link in the sponsor slot of ' + w + ' Thursday ' + (w === 1 ? 'email' : 'emails') + ', starting with the next one after we approve it.', 'One sponsor per issue, so you’re the only one.', 'Clicks carry utm_source=petrolmeets&utm_medium=email.']; },
-    post: function () { return ['A full sponsored post about your business on its own page at petrolmeets.com/sponsored/, written with you. You see the draft before it goes up.', 'A short highlight inside a PetrolMeets Magazine story opens it, and it’s featured in one weekly email. Labelled SPONSORED.', 'Stays up for good and is listed on our Sponsored Posts page. Links carry utm_source=petrolmeets.']; },
+    post: function () { return ['A full sponsored post about your business on its own page at petrolmeets.com/sponsored/, written with you. You see the draft before it goes up.', 'A short highlight inside a PetrolMeets Magazine story opens it. Labelled SPONSORED.', 'Stays up for good and is listed on our Sponsored Posts page. Links carry utm_source=petrolmeets.']; },
     magazine: function (w) { return ['Your business name, a short pitch (60 characters) and a link in a SPONSORED Magazine Highlight box on the PetrolMeets Magazine pages at petrolmeets.com/news/.', 'Runs ' + w + ' full ' + (w === 1 ? 'week' : 'weeks') + ', starting when we approve it (usually within one business day). Only a few sponsors run at a time. It’s a highlight box, not a full page or an article.', 'Clicks carry utm_source=petrolmeets&utm_medium=magazine. You get the view and click counts when it ends.']; }
   };
   var LABEL = { ticker: 'The sponsor ticker, on every page', newsletter: 'The Thursday email', post: 'Your highlight and sponsored post page', magazine: 'Your box in the Magazine' };
@@ -26,10 +26,10 @@
     var st = S.st || {}, P = prices(), known = !!S.st && st.visits_7d != null;
     // stats
     var sv = { visits_day: known ? n(st.visits_day) : '—', visits_7d: known ? n(st.visits_7d) : '—', subscribers: S.st ? n(st.subscribers) : '—', meets_30d: S.st ? n(st.meets_30d) : '—' };
-    $$('[data-stat]').forEach(function (el) { el.textContent = sv[el.getAttribute('data-stat')]; });
-    $('#adv-mobile').textContent = st.mobile_pct != null ? st.mobile_pct + '% of visits are on a phone.' : 'Most are on a phone.';
+    if (S.st) $$('[data-stat]').forEach(function (el) { var v = sv[el.getAttribute('data-stat')]; if (v !== '—') el.textContent = v; });   // built-in numbers stay until fresh ones arrive
+    if (st.mobile_pct != null) $('#adv-mobile').textContent = st.mobile_pct + '% of visits are on a phone.';
     var asOf = st.as_of ? new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(st.as_of)) : '';
-    $('#adv-asof').textContent = !S.st ? 'Loading live numbers…' : known ? 'Live from the site’s own visit counter and the email list, as of ' + asOf + ' Central.' : 'Live numbers show here once the site’s visit counter is switched on.';
+    if (S.st && known) { $('#adv-asof').textContent = 'Live from the site’s own visit counter and the email list, as of ' + asOf + ' Central.'; $('#adv-asof').hidden = false; }
     // packages
     var left = st.ticker_slots != null ? Math.max(0, st.ticker_slots - (st.ticker_live || 0)) : null;
     var notes = { ticker: left == null ? '' : left === 0 ? 'ALL SPOTS TAKEN' : left + ' OF ' + st.ticker_slots + ' SPOTS OPEN', newsletter: st.subscribers ? n(st.subscribers) + ' SUBSCRIBERS' : '', post: '', magazine: 'LIMITED SPOTS' };
