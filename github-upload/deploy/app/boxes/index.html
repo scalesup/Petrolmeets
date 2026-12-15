@@ -411,7 +411,8 @@ body.shake { animation:bodyshake .35s .32s; }
       + '</div></section>';
     var shop = (D.shop || []).filter(function (x) { return x.kind === STAB; }), PR = { badge: 2000, livery: 5000, car: 10000 };
     h += '<section class="sec"><div class="sec-head"><div><div class="kick">Shop</div><h2>Buy outright</h2></div><span class="meta">' + num(PR[STAB]) + ' RP each</span></div>'
-      + '<div class="tabs" role="tablist">' + [['badge', 'Badges'], ['livery', 'Liveries'], ['car', 'Cars']].map(function (x) { return '<button role="tab" type="button" data-stab="' + x[0] + '" aria-selected="' + (STAB === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
+      + '<p class="meta" style="margin:0 0 10px;font-size:16px">Liveries can’t be bought. They only come out of parts boxes.</p>'
+      + '<div class="tabs" role="tablist">' + [['badge', 'Badges'], ['car', 'Cars']].map(function (x) { return '<button role="tab" type="button" data-stab="' + x[0] + '" aria-selected="' + (STAB === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
       + (STAB === 'car' ? '<p class="hint" style="margin:-4px 0 12px">Sedan, Hot Hatch, SUV, Classic Muscle and Mid-Engine are free in My Ride. These unlock the rest.</p>' : '')
       + (!shop.length ? '<div class="card empty">' + (STAB === 'livery' ? 'New liveries are on the way: real stripes, wraps and race designs.' : 'Nothing here right now.') + '</div>' : '')
       + '<div class="items shop-items">' + shop.map(function (it) { var can = !it.owned && D.spendable >= it.price;
