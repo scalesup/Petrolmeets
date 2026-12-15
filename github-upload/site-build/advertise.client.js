@@ -83,7 +83,7 @@
     if (full()) return err('Every ticker spot is taken right now. Email info@petrolmeets.com and we’ll hold the next one for you.');
     var f = e.target; if (!f.reportValidity()) return;
     if (!PRICED) {
-      var NM = { ticker: 'Site ticker', newsletter: 'Weekly email', post: 'Sponsored post', magazine: 'Magazine Highlight' }, wk = S.pkg === 'post' ? '' : '\nWeeks: ' + S.weeks;
+      var NM = { ticker: 'Site ticker', post: 'Sponsored post', magazine: 'Magazine Highlight' }, wk = S.pkg === 'post' ? '' : '\nWeeks: ' + S.weeks;
       location.href = 'mailto:info@petrolmeets.com?subject=' + encodeURIComponent('Sponsor request: ' + NM[S.pkg]) + '&body=' + encodeURIComponent('Spot: ' + NM[S.pkg] + wk + '\nBusiness: ' + val('f-adv') + '\nPitch: ' + val('f-head') + '\nLink: ' + val('f-link') + '\nMy email: ' + val('f-email') + '\n');
       banner(true, 'Your email app should open with your request filled in. Send it and we’ll reply with pricing and dates, usually within one business day.'); try { $('#adv-banner').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) {} return;
     }

@@ -8,11 +8,11 @@
 # Merged duplicate listing (Nov 16)
 /meets/auto-otaku-2026-texas-jdm-euro-car-event-d753cd51/*   /meets/auto-otaku-2026-989a062b/   301
 /meets/auto-otaku-2026-texas-jdm-euro-car-event-d753cd51     /meets/auto-otaku-2026-989a062b/   301
+# Duplicate of the Giving Grand Prix (removed Dec 15): send to the real event on Sun Dec 13
+/meets/the-giving-grand-prix-06f17ed2/*   /meets/the-giving-grand-prix-f5862ea4/   301
+/meets/the-giving-grand-prix-06f17ed2     /meets/the-giving-grand-prix-f5862ea4/   301
 
 # Meet pages that were added since the last build → small page that finds the meet and opens it on the map.
 # Served with a real 404 status (not 200) so search engines don't index it as a soft 404. Visitors still get sent to the meet.
 /meets/*   /meets/missing/index.html   404
 
-# Duplicate of the Giving Grand Prix (removed Dec 15): send to the real event on Sun Dec 13
-/meets/the-giving-grand-prix-06f17ed2/   /meets/the-giving-grand-prix-f5862ea4/   301!
-/meets/the-giving-grand-prix-06f17ed2    /meets/the-giving-grand-prix-f5862ea4/   301!
