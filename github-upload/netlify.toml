@@ -2,6 +2,8 @@
 [build]
   publish = "deploy"
   command = "node site-build/build.mjs"
+  # Skip the build (no deploy, no credits) when a push changes nothing the website uses, e.g. only supabase/ bot source (Dec 15)
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- deploy site-build netlify netlify.toml package.json"
 
 [build.environment]
   NODE_VERSION = "20"
