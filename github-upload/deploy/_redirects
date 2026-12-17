@@ -1,4 +1,6 @@
 # The app uses relative asset paths (license card, helmet share button, ...); inside /app/ they'd 404: serve the real files
+/plan                   /app/?plan=1             302
+/plan/                  /app/?plan=1             302
 /app/assets/*           /assets/:splat           200
 /app/fonts/*            /fonts/:splat            200
 
