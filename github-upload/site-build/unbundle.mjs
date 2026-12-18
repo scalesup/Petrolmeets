@@ -41,6 +41,7 @@ const META = {
 };
 
 const PUBLIC = new Set(['', 'privacy/', 'terms/', 'guidelines/']), POLICY = new Set(['privacy/', 'terms/', 'guidelines/']);
+const APP_PAGES = new Set(['app/', 'garage/', 'my-ride/']);
 const CTA_DEFAULT = { href: '/#newsletter', label: 'Get the weekly' };
 export function unbundle(ROOT, { seo } = {}) {
   const OUT = join(ROOT, '_b'); mkdirSync(OUT, { recursive: true });
@@ -87,6 +88,7 @@ export function unbundle(ROOT, { seo } = {}) {
     // Same page changes as the built pages (cross-fade, header stays put, links fetched ahead) on the public bundled pages,
     // and the site header + menu on the policy pages, which had only a logo (Dec 18).
     if (PUBLIC.has(rel)) tpl = tpl.replace(/<\/head>/i, '<style>' + VT_CSS + '</style>' + SPEC + '</head>');
+    if (APP_PAGES.has(rel)) tpl = tpl.replace(/<\/head>/i, '<style>' + VT_CSS + '</style></head>');   // app ↔ garage / my ride / boxes / passport: same fade, no prefetch (signed-in pages)
     if (POLICY.has(rel)) {
       const before = tpl.length;
       tpl = tpl.replace(/<a class="axb" href="\/"[^>]*>[\s\S]*?<\/a>/, '');

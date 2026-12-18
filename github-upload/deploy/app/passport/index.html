@@ -244,7 +244,7 @@ body.shake { animation:bodyshake .35s .32s; }
   .stp.got .st { opacity:1; }
 }
 </style>
-</head>
+<style>@view-transition{navigation:auto}::view-transition-old(root){animation:pm-out .18s ease both}::view-transition-new(root){animation:pm-in .26s cubic-bezier(.2,.8,.2,1) both}@keyframes pm-out{to{opacity:0}}@keyframes pm-in{from{opacity:0;transform:translateY(8px)}}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>

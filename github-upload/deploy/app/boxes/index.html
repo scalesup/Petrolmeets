@@ -309,7 +309,7 @@ body.shake { animation:bodyshake .35s .32s; }
 .friends button { display:flex; align-items:center; gap:12px; min-height:52px; padding:6px 12px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:800; cursor:pointer; }
 .friends .dot { width:30px; height:30px; border-radius:50%; flex:none; }
 </style>
-</head>
+<style>@view-transition{navigation:auto}::view-transition-old(root){animation:pm-out .18s ease both}::view-transition-new(root){animation:pm-in .26s cubic-bezier(.2,.8,.2,1) both}@keyframes pm-out{to{opacity:0}}@keyframes pm-in{from{opacity:0;transform:translateY(8px)}}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style></head>
 <body>
 <header class="top"><div class="wrap">
   <button class="back" id="back" type="button" aria-label="Back to the app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
