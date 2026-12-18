@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSy
 import { join, relative } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
+import { HDR_CSS, HDR_VARS, VT_CSS, SPEC, MENU_JS, header } from './site-header.mjs';
 
 const EXT = {
   'text/javascript': 'js', 'application/javascript': 'js', 'text/css': 'css', 'text/html': 'html', 'application/json': 'json',
@@ -39,6 +40,8 @@ const META = {
   'go/': ['Directions · PetrolMeets', 'Directions to a car meet on PetrolMeets.'],
 };
 
+const PUBLIC = new Set(['', 'privacy/', 'terms/', 'guidelines/']), POLICY = new Set(['privacy/', 'terms/', 'guidelines/']);
+const CTA_DEFAULT = { href: '/#newsletter', label: 'Get the weekly' };
 export function unbundle(ROOT, { seo } = {}) {
   const OUT = join(ROOT, '_b'); mkdirSync(OUT, { recursive: true });
   const written = new Map(); let pages = 0, before = 0, after = 0;
@@ -81,6 +84,16 @@ export function unbundle(ROOT, { seo } = {}) {
     // One favicon set on every page (new file names so Google re-fetches the new logo)
     tpl = tpl.replace(/<link[^>]+rel="(?:shortcut )?icon"[^>]*>/gi, '').replace(/<link[^>]+rel="apple-touch-icon"[^>]*>/gi, '');
     tpl = tpl.replace(/<\/head>/i, '<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icons/fav-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/icons/fav-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/fav-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"></head>');
+    // Same page changes as the built pages (cross-fade, header stays put, links fetched ahead) on the public bundled pages,
+    // and the site header + menu on the policy pages, which had only a logo (Dec 18).
+    if (PUBLIC.has(rel)) tpl = tpl.replace(/<\/head>/i, '<style>' + VT_CSS + '</style>' + SPEC + '</head>');
+    if (POLICY.has(rel)) {
+      const before = tpl.length;
+      tpl = tpl.replace(/<a class="axb" href="\/"[^>]*>[\s\S]*?<\/a>/, '');
+      tpl = tpl.replace(/(<div data-pm-scroll="1"[^>]*>)/, '$1' + header('', CTA_DEFAULT).replace('<header class="hd">', '<header class="hd" style="top:0">'));
+      tpl = tpl.replace(/<\/head>/i, `<style>${HDR_VARS}${HDR_CSS}</style></head>`).replace(/<\/body>/i, MENU_JS + '</body>');
+      if (tpl.length === before) console.warn('unbundle: policy header not added ' + file);
+    }
     // language for screen readers, translation and search
     tpl = tpl.replace(/<html(?![^>]*\blang=)([^>]*)>/i, '<html lang="en"$1>');
     writeFileSync(file, tpl);
