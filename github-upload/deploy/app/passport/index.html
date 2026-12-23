@@ -65,8 +65,6 @@ h2 { font-size:24px; font-weight:900; font-style:italic; font-stretch:112%; line
 .bar.orange i { background:linear-gradient(90deg, var(--orange), #FF9B5E); }
 @keyframes glint { 0% { transform:translateX(-120%); } 45%,100% { transform:translateX(120%); } }
 .prog-sub { margin-top:6px; color:var(--mute); }
-.mrz { margin:18px -18px 0; padding:10px 18px 12px; background:rgba(0,0,0,.28); border-top:1px dashed rgba(255,255,255,.14);
-  font:600 16px/1.35 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing:.12em; color:rgba(250,249,250,.55); white-space:nowrap; overflow:hidden; text-overflow:clip; }
 .stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:14px; }
 .stat { padding:12px 6px; text-align:center; }
 .stat b { display:block; font-size:24px; font-weight:900; font-style:italic; font-stretch:110%; line-height:1.1; }
@@ -445,8 +443,6 @@ body.shake { animation:bodyshake .35s .32s; }
     var stamps = D.stamps || [], got = stamps.filter(function (s) { return s.earned; }), base = stamps.filter(function (s) { return !s.season; });
     var span = rk.next_at ? rk.next_at - rk.at : 1, pct = rk.next_at ? Math.min(100, Math.round((miles - rk.at) / span * 100)) : 100;
     var nm = signed ? D.name : 'Your name here', parts = String(nm).toUpperCase().replace(/[^A-Z ]/g, '').trim().split(/\s+/);
-    var mrz = ('P<PMUSA<<' + (parts.length > 1 ? parts.slice(1).join('<') + '<<' + parts[0] : parts[0] || 'DRIVER') + '<'.repeat(40)).slice(0, 44);
-    var mrz2 = ((signed ? String(D.driver_no).padStart(6, '0') : '000000') + '<' + 'LVL' + rk.level + '<' + String(miles).padStart(6, '0') + 'RP' + '<'.repeat(40)).slice(0, 44);
     var S = D.season || {}, G = (S.goals && S.goals.goals) || [], gDone = G.filter(function (g) { return g.have >= g.need; }).length;
     var h = '';
     // cover
@@ -458,7 +454,7 @@ body.shake { animation:bodyshake .35s .32s; }
       + '<div class="prog"><div class="prog-top"><span>' + num(miles) + ' RP</span><span class="mute">' + (rk.next ? num(rk.next_at) : 'Max rank') + '</span></div>'
       + '<div class="bar" role="progressbar" aria-label="Progress to the next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i data-w="' + pct + '%"></i></div>'
       + '<div class="prog-sub">' + (rk.next ? num(rk.next_at - miles) + ' RP to ' + esc(rk.next) : 'Top rank. You’re a Legend.') + '</div></div>'
-      + '<div class="mrz" aria-hidden="true">' + esc(mrz) + '<br>' + esc(mrz2) + '</div></div></section>';
+      + '</div></section>';
     if (!signed) h += '<div class="card signin"><b>Start your passport</b><p>Sign in on PetrolMeets, then check in at meets and drive to earn RP, ranks and stamps.</p><a class="btn" href="/app/?account=1">Sign in</a></div>';
     else h += '<div class="stats"><div class="card stat"><b>' + num(miles) + '</b><span>RP</span></div><div class="card stat"><b>' + num(Math.floor(D.odometer || 0)) + '</b><span>Mi driven</span></div>'
       + '<div class="card stat"><b>' + num(D.checkins) + '</b><span>Meets</span></div><div class="card stat"><b>' + got.length + '</b><span>Stamps</span></div></div>'
