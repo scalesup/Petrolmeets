@@ -18,3 +18,8 @@ Not served by the website: Netlify only publishes `deploy/`.
 | Liquid Glass | Minimal frosted glass, minimal color. |
 
 Rules: the PetrolMeets logo never changes color; no stitching; no real brand logos or trade dress; all graphics are drawn in code (no photos); text meets 4.5:1 contrast.
+
+## Map colors (approved Dec 23)
+`map-palettes.json`: street-contrast map palettes for every pack, light and dark, in the app's `restyle()` palette shape
+(bg, built, park/land, water, waterway, road, casing, text, halo). Highways use each pack's accent.
+`classic-now` is the Classic map as it is today (unchanged); `classic-plus` is a stronger-streets option that is NOT applied.

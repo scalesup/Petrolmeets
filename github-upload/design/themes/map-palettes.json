@@ -1,0 +1,621 @@
+{
+ "classic-now": {
+  "light": {
+   "bg": "#efefec",
+   "built": "#e5e4e1",
+   "park": "#b1de9c",
+   "water": "#aed3f2",
+   "waterway": "#9cc7ec",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#eea294",
+    "#ffffff"
+   ],
+   "casing": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#c4382a",
+    "#d2d2d6"
+   ],
+   "text": "#3c3c43",
+   "halo": "#ffffff"
+  },
+  "dark": {
+   "bg": "#0B0A14",
+   "built": "#15121F",
+   "park": "#123326",
+   "water": "#0E2446",
+   "waterway": "#16386a",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#9670b8",
+    [
+     "primary",
+     "secondary"
+    ],
+    "#5f5584",
+    "tertiary",
+    "#524a72",
+    "#463f62"
+   ],
+   "casing": "#0B0A14",
+   "text": "#B3ACC4",
+   "halo": "#07060D"
+  }
+ },
+ "classic-plus": {
+  "light": {
+   "bg": "#dfdeda",
+   "built": "#d4d2ce",
+   "park": "#B4DC9F",
+   "water": "#A9CEEE",
+   "waterway": "#98C3EA",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#F2A796",
+    "#ffffff"
+   ],
+   "casing": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#C4382A",
+    "#87868b"
+   ],
+   "text": "#2E2E35",
+   "halo": "#ffffff",
+   "land": "#B4DC9F"
+  },
+  "dark": {
+   "bg": "#0B0A14",
+   "built": "#15121F",
+   "park": "#123326",
+   "water": "#0E2446",
+   "waterway": "#16386a",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#B48BDB",
+    [
+     "primary",
+     "secondary"
+    ],
+    "#7E72AE",
+    "tertiary",
+    "#6E6398",
+    "#5E5585"
+   ],
+   "casing": "#05040A",
+   "text": "#D2CCE2",
+   "halo": "#07060D",
+   "land": "#123326"
+  }
+ },
+ "neon": {
+  "light": {
+   "bg": "#e1e1e4",
+   "built": "#d8d8dd",
+   "park": "#D6E2CE",
+   "water": "#CADAEA",
+   "waterway": "#BBD0E6",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#F7BFB5",
+    "#FFFFFF"
+   ],
+   "casing": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#C8231B",
+    "#8a888e"
+   ],
+   "text": "#22252B",
+   "halo": "#FFFFFF",
+   "land": "#D6E2CE"
+  },
+  "dark": {
+   "bg": "#141238",
+   "built": "#1A1744",
+   "park": "#17224A",
+   "water": "#1B2D6B",
+   "waterway": "#26408A",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#FF4F9A",
+    [
+     "primary",
+     "secondary"
+    ],
+    "#8676E0",
+    "tertiary",
+    "#6F61C4",
+    "#5A4EA6"
+   ],
+   "casing": "#08071E",
+   "text": "#E4DEF7",
+   "halo": "#141238",
+   "land": "#17224A"
+  }
+ },
+ "euro": {
+  "light": {
+   "bg": "#e1e4e8",
+   "built": "#d8dce1",
+   "park": "#D7E4D5",
+   "water": "#C3D7EE",
+   "waterway": "#B2CCEA",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#BFD3F4",
+    "#FFFFFF"
+   ],
+   "casing": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#1650C2",
+    "#868e9b"
+   ],
+   "text": "#1B2433",
+   "halo": "#FFFFFF",
+   "land": "#D7E4D5"
+  },
+  "dark": {
+   "bg": "#0F1B31",
+   "built": "#14223D",
+   "park": "#12293A",
+   "water": "#0B2C55",
+   "waterway": "#123E72",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#5B8CFF",
+    [
+     "primary",
+     "secondary"
+    ],
+    "#5677AE",
+    "tertiary",
+    "#4A6698",
+    "#3E5784"
+   ],
+   "casing": "#060C18",
+   "text": "#D6E0F0",
+   "halo": "#0F1B31",
+   "land": "#12293A"
+  }
+ },
+ "muscle": {
+  "light": {
+   "bg": "#d6d6d7",
+   "built": "#ccccce",
+   "park": "#CCD4C6",
+   "water": "#C1CFDA",
+   "waterway": "#B0C2D2",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#F6A894",
+    "#FAFAFA"
+   ],
+   "casing": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#C42A14",
+    "#818286"
+   ],
+   "text": "#141414",
+   "halo": "#FFFFFF",
+   "land": "#CCD4C6"
+  },
+  "dark": {
+   "bg": "#121214",
+   "built": "#18181B",
+   "park": "#1A1F1A",
+   "water": "#142130",
+   "waterway": "#1B2D42",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#E8361F",
+    [
+     "primary",
+     "secondary"
+    ],
+    "#6C6D73",
+    "tertiary",
+    "#5D5E64",
+    "#4E4F55"
+   ],
+   "casing": "#060607",
+   "text": "#E6E6E6",
+   "halo": "#121214",
+   "land": "#1A1F1A"
+  }
+ },
+ "chrome": {
+  "light": {
+   "bg": "#ddd9d4",
+   "built": "#d3cec9",
+   "park": "#D3D9C9",
+   "water": "#C6D3DD",
+   "waterway": "#B6C6D3",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#F2B8B8",
+    "#FFFFFF"
+   ],
+   "casing": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#A3141B",
+    "#857e7a"
+   ],
+   "text": "#1A1412",
+   "halo": "#FFFFFF",
+   "land": "#D3D9C9"
+  },
+  "dark": {
+   "bg": "#141112",
+   "built": "#1A1617",
+   "park": "#1B211C",
+   "water": "#152029",
+   "waterway": "#1D2D3A",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#FF4A4F",
+    [
+     "primary",
+     "secondary"
+    ],
+    "#716A6C",
+    "tertiary",
+    "#625B5D",
+    "#534D4F"
+   ],
+   "casing": "#080606",
+   "text": "#EEE9E7",
+   "halo": "#141112",
+   "land": "#1B211C"
+  }
+ },
+ "trail": {
+  "light": {
+   "bg": "#dfd8c3",
+   "built": "#d6cdb5",
+   "park": "#C2D3A4",
+   "water": "#B3CEC9",
+   "waterway": "#9EC0BA",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#F6C77A",
+    "#FBF6E9"
+   ],
+   "casing": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#C2650F",
+    "#877d5e"
+   ],
+   "text": "#1F2A1F",
+   "halo": "#FBF6E9",
+   "land": "#C2D3A4"
+  },
+  "dark": {
+   "bg": "#14221C",
+   "built": "#192A23",
+   "park": "#1C3A27",
+   "water": "#16393E",
+   "waterway": "#1F4C52",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#F5B21E",
+    [
+     "primary",
+     "secondary"
+    ],
+    "#5F7A68",
+    "tertiary",
+    "#536C5C",
+    "#465C4F"
+   ],
+   "casing": "#08100C",
+   "text": "#E8E4D2",
+   "halo": "#14221C",
+   "land": "#1C3A27"
+  }
+ },
+ "carbon": {
+  "light": {
+   "bg": "#d9d0bd",
+   "built": "#cfc6b1",
+   "park": "#D2CFB7",
+   "water": "#C7CFCF",
+   "waterway": "#B7C1C2",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#E9D6A8",
+    "#FFFFFF"
+   ],
+   "casing": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#8C7442",
+    "#867b63"
+   ],
+   "text": "#141414",
+   "halo": "#FFFFFF",
+   "land": "#D2CFB7"
+  },
+  "dark": {
+   "bg": "#0F1012",
+   "built": "#151619",
+   "park": "#171B19",
+   "water": "#111821",
+   "waterway": "#18232F",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#D3BA85",
+    [
+     "primary",
+     "secondary"
+    ],
+    "#5E5F65",
+    "tertiary",
+    "#505157",
+    "#434449"
+   ],
+   "casing": "#050506",
+   "text": "#ECE8DE",
+   "halo": "#0F1012",
+   "land": "#171B19"
+  }
+ },
+ "glass": {
+  "light": {
+   "bg": "#dddfe3",
+   "built": "#d3d7dc",
+   "park": "#D5E0D6",
+   "water": "#C8D6E6",
+   "waterway": "#B8CADF",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#C9D8F2",
+    "#FFFFFF"
+   ],
+   "casing": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#3F5F99",
+    "#858c96"
+   ],
+   "text": "#1A1F27",
+   "halo": "#FFFFFF",
+   "land": "#D5E0D6"
+  },
+  "dark": {
+   "bg": "#121418",
+   "built": "#181B20",
+   "park": "#18201C",
+   "water": "#132033",
+   "waterway": "#1B2D47",
+   "road": [
+    "match",
+    [
+     "get",
+     "class"
+    ],
+    [
+     "motorway",
+     "trunk"
+    ],
+    "#D9E2F2",
+    [
+     "primary",
+     "secondary"
+    ],
+    "#5E6676",
+    "tertiary",
+    "#505868",
+    "#444B59"
+   ],
+   "casing": "#08090B",
+   "text": "#E6EAF2",
+   "halo": "#121418",
+   "land": "#18201C"
+  }
+ }
+}
