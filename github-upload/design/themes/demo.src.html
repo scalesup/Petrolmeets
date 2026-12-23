@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PetrolMeets theme demos</title>
+<meta name="claude:search" content="A clickable phone demo of the PetrolMeets car-meet app in eight style packs, each with a light and dark version. Pick a theme from the dropdown, switch light or dark, and tap through the meets list, meet details, map, drive planner, saved meets and profile screens. It looks like an app prototype viewer with a phone in the middle.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600;700&family=Saira:wght@500;600;700&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16171A;--ink:#EDEEF0;--mute:#A4A8AF;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Inter',system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit}
+a{text-decoration:none;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.bar h1{font-size:20px;line-height:1.1;margin:0 auto 0 0;font-weight:700}
+.ctl{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}
+.ctl select{height:44px;border-radius:10px;border:1px solid var(--line);background:#222428;color:var(--ink);padding:0 36px 0 12px;font-size:16px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#A4A8AF 50%),linear-gradient(135deg,#A4A8AF 50%,transparent 50%);background-position:calc(100% - 18px) 19px,calc(100% - 13px) 19px;background-size:5px 5px;background-repeat:no-repeat}
+.seg{display:flex;padding:3px;border-radius:12px;background:#222428;border:1px solid var(--line)}
+.seg button{height:38px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:#EDEEF0;color:#16171A;font-weight:600}
+:focus-visible{outline:2px solid #22E4FE;outline-offset:2px}
+.stage{display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:20px 16px 32px;flex-wrap:wrap}
+.jump{display:flex;flex-direction:column;gap:6px;width:180px;padding-top:8px}
+.jump p{margin:0 0 4px;color:var(--mute);font-size:14px}
+.jump button{height:44px;text-align:left;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.jump button[aria-current=true]{background:#EDEEF0;color:#16171A;font-weight:600;border-color:#EDEEF0}
+.note{color:var(--mute);font-size:14px;margin-top:10px}
+#holder{flex:none}
+#phone{width:390px;height:844px;transform-origin:top left;border-radius:48px;box-shadow:0 0 0 10px #0B0C0E,0 0 0 11px #2C2E33,0 30px 80px rgba(0,0,0,.55)}
+@media(max-width:760px){.jump{width:100%;flex-direction:row;flex-wrap:wrap;padding:0}.jump p{width:100%}.jump button{flex:1 1 30%}}
+</style>
+<div class="bar">
+  <h1>PetrolMeets style packs</h1>
+  <label class="ctl">Theme
+    <select id="theme" aria-label="Theme"></select>
+  </label>
+  <div class="seg" role="group" aria-label="Light or dark">
+    <button id="m-light" aria-pressed="false">Light</button>
+    <button id="m-dark" aria-pressed="true">Dark</button>
+  </div>
+</div>
+<div class="stage">
+  <nav class="jump" aria-label="Screens" id="jump"></nav>
+  <div id="holder"><div id="phone"></div></div>
+</div>
+
+<script>
+{
+const LOGO = "data:image/webp;base64,__LOGO__";
+const THEMES = __THEMES__;
+const NAMES = [['classic','PetrolMeets Classic'],['neon','Neon Night'],['euro','Clean Euro'],['muscle','Muscle Garage'],['chrome','Classic Chrome'],['trail','Trail'],['carbon','Midnight Carbon'],['glass','Liquid Glass']];
+const SCREENS = [['home','Meets'],['detail','Meet details'],['map','Map'],['plan','Plan a drive'],['saved','Saved'],['you','You']];
+const MEETS = [
+  {dow:'FRI',date:'12.26',title:'Friday Night Lights',time:'9:00 PM',where:'Round Rock',type:'Night meet',going:48,host:'Northside Night Crew',about:'Late-night parking lot meet. Bring the build, keep it clean, no burnouts. Food trucks on site until midnight.',mi:'18 mi',dur:'26 min'},
+  {dow:'SAT',date:'12.27',title:'Coffee & Clutch',time:'8:00 AM',where:'North Austin',type:'Cars and coffee',going:112,host:'Clutch Club',about:'Easy Saturday morning cars and coffee. All makes welcome, families too. Park by section, imports up front.',mi:'9 mi',dur:'17 min'},
+  {dow:'SUN',date:'12.28',title:'Hill Country Cruise',time:'10:00 AM',where:'Dripping Springs',type:'Cruise',going:31,host:'Back Roads Society',about:'Group cruise through the hills with two regroup points. Fuel up before the start and keep your spacing.',mi:'42 mi',dur:'58 min'}
+];
+let st = {theme:'classic', mode:'dark', screen:'home', meet:0, saved:[0,1]};
+try{ Object.assign(st, JSON.parse(localStorage.getItem('pm-demo')||'{}')); }catch(e){}
+const T = () => THEMES[st.theme+'-'+st.mode];
+
+const I = {
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
+  list:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+  save:'<path d="M6 4h12v16l-6-4-6 4z"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',
+  share:'<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/>',
+  clock:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.6 3.6-5.5 6.5-5.5s5.5 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
+  chev:'<path d="M9 5l7 7-7 7"/>',
+  car:'<path d="M3 15l2-5.5A2 2 0 0 1 6.9 8h10.2a2 2 0 0 1 1.9 1.5L21 15v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
+  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  brush:'<path d="M14 4l6 6-8 8H6v-6z"/><path d="M4 20l2-2"/>',
+  fuel:'<path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M14 9h2l2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 8h5"/>'
+};
+const ic = (n,s=22,w=2) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+
+/* ---------- map ---------- */
+function mapSvg(t, kind){
+  const topo = t.topo ? `<g fill="none" stroke="${t.topoCol}" stroke-width="1.3" opacity=".7"><ellipse cx="90" cy="330" rx="80" ry="44"/><ellipse cx="90" cy="330" rx="54" ry="28"/><ellipse cx="92" cy="332" rx="28" ry="13"/><ellipse cx="300" cy="300" rx="86" ry="44"/><ellipse cx="302" cy="302" rx="56" ry="26"/><ellipse cx="280" cy="150" rx="70" ry="30"/><ellipse cx="80" cy="560" rx="76" ry="28"/></g>` : '';
+  const routeD = kind==='plan' ? 'M46 420 C 100 400 130 380 160 360 S 230 330 260 300 S 320 250 340 240' : 'M44 372 C 110 356 160 392 230 358 S 310 296 336 286';
+  const route = kind==='pins' ? '' : `<path d="${routeD}" fill="none" stroke="${t.routeCase}" stroke-width="10" stroke-linecap="round"/><path class="rt" d="${routeD}" fill="none" stroke="${t.route}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${t.dash==='none'?'none':t.dash}"/>`;
+  let marks = '';
+  if(kind==='route') marks = `<circle cx="44" cy="372" r="8" fill="${t.pop}" stroke="${t.routeCase}" stroke-width="3"/><circle cx="156" cy="380" r="8" fill="${t.pop}" stroke="${t.routeCase}" stroke-width="3"/><circle cx="336" cy="286" r="12" fill="${t.route}" stroke="${t.routeCase}" stroke-width="3"/>`;
+  if(kind==='plan') marks = `<circle cx="46" cy="420" r="9" fill="${t.ink}" stroke="${t.routeCase}" stroke-width="3"/><circle cx="160" cy="360" r="8" fill="${t.pop}" stroke="${t.routeCase}" stroke-width="3"/><rect x="252" y="292" width="16" height="16" rx="3" transform="rotate(45 260 300)" fill="${t.pop}" stroke="${t.routeCase}" stroke-width="3"/><circle cx="340" cy="240" r="12" fill="${t.route}" stroke="${t.routeCase}" stroke-width="3"/>`;
+  if(kind==='pin') marks = pinMark(t, 220, 340, true);
+  if(kind==='pins') marks = [[110,250,0],[250,330,1],[300,470,2],[160,560,-1],[70,420,-1]].map(([x,y,i])=>pinMark(t,x,y,i===st.meet)).join('');
+  return `<svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice" style="display:block">
+    <rect width="390" height="700" fill="${t.land}"/>
+    <path d="M250 110 C 300 100 360 130 400 120 L 400 250 C 340 240 290 200 250 170 Z" fill="${t.park}"/>
+    <path d="M-10 300 C 30 270 80 310 70 360 C 60 400 10 400 -10 390 Z" fill="${t.park}"/>
+    <path d="M240 600 C 290 580 340 610 400 596 L 400 710 L 230 710 Z" fill="${t.park}"/>
+    <path d="M-20 480 C 80 440 160 520 250 466 S 360 400 420 430" fill="none" stroke="${t.water}" stroke-width="24" stroke-linecap="round"/>
+    <g stroke="${t.minor}" stroke-width="3" fill="none"><path d="M0 80 H390 M0 150 H390 M0 250 H390 M0 330 H390 M0 420 H390 M0 560 H390 M0 640 H390 M60 0 V700 M140 0 V700 M220 0 V700 M300 0 V700 M370 0 V700"/></g>
+    ${topo}
+    <g fill="none" stroke-linecap="round">
+      <path d="M-10 380 C 90 350 170 410 250 350 S 360 280 410 290" stroke="${t.roadCase}" stroke-width="16"/><path d="M110 -10 L 170 710" stroke="${t.roadCase}" stroke-width="13"/><path d="M320 -10 C 300 200 340 420 300 710" stroke="${t.roadCase}" stroke-width="12"/><path d="M-10 200 C 120 220 260 180 400 206" stroke="${t.roadCase}" stroke-width="11"/><path d="M-10 600 C 120 586 240 620 400 590" stroke="${t.roadCase}" stroke-width="11"/>
+      <path d="M-10 380 C 90 350 170 410 250 350 S 360 280 410 290" stroke="${t.road}" stroke-width="10"/><path d="M110 -10 L 170 710" stroke="${t.road}" stroke-width="8"/><path d="M320 -10 C 300 200 340 420 300 710" stroke="${t.road}" stroke-width="7"/><path d="M-10 200 C 120 220 260 180 400 206" stroke="${t.road}" stroke-width="6"/><path d="M-10 600 C 120 586 240 620 400 590" stroke="${t.road}" stroke-width="6"/>
+    </g>
+    ${route}${marks}
+  </svg>`;
+}
+function pinMark(t,x,y,on){
+  const s = on ? 1.25 : 1, f = on ? t.route : t.pop;
+  return `<g class="pn" transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 C -4 -8 -12 -12 -12 -21 A 12 12 0 0 1 12 -21 C 12 -12 4 -8 0 0 Z" fill="${f}" stroke="${t.routeCase}" stroke-width="2.5"/><circle cx="0" cy="-21" r="4.5" fill="${t.routeCase}"/></g>`;
+}
+
+/* ---------- pieces ---------- */
+const go = (s,i) => `data-go="${s}"${i!=null?` data-i="${i}"`:''}`;
+function logo(t){
+  return `<div style="display:flex;align-items:center;gap:8px;height:46px;padding:${t.headPad};border-radius:999px;background:${t.headBg};backdrop-filter:${t.blur};-webkit-backdrop-filter:${t.blur};box-shadow:${t.headShadow}">
+    <img src="${LOGO}" alt="" style="height:38px;width:auto">
+    <div style="display:flex;align-items:baseline;gap:3px" aria-label="PetrolMeets"><span style="font-family:'Yellowtail',cursive;font-size:26px;line-height:1;color:#FE5807">Petrol</span><span style="font-family:'Archivo',sans-serif;font-weight:900;font-style:italic;font-stretch:125%;font-size:15px;letter-spacing:.02em;color:#22E4FE;text-shadow:1px 1px 0 #0B6878">MEETS</span></div>
+  </div>`;
+}
+function roundBtn(t,icon,label,attr=''){
+  return `<button ${attr} aria-label="${label}" style="flex:none;width:44px;height:44px;border-radius:50%;border:0;background:${t.card};backdrop-filter:${t.blur};-webkit-backdrop-filter:${t.blur};box-shadow:${t.cardShadow};color:${t.ink};display:flex;align-items:center;justify-content:center;cursor:pointer">${ic(icon)}</button>`;
+}
+function homeHeader(t){
+  return `<header style="flex:none;display:flex;align-items:center;gap:8px;height:46px">${logo(t)}<span style="margin-left:auto"></span>${roundBtn(t,'user','You',go('you'))}</header>${stripe(t)}`;
+}
+function subHeader(t,title,right=''){
+  return `<header style="flex:none;display:flex;align-items:center;gap:10px;height:46px">${roundBtn(t,'back','Back',go('back'))}<h2 class="nh" style="margin:0;flex:1;font-family:${t.tFont};font-weight:${t.tWeight};text-transform:${t.tCase};letter-spacing:${t.tSpace};font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</h2>${right}</header>${stripe(t)}`;
+}
+const stripe = t => t.stripe ? `<div aria-hidden="true" style="flex:none;display:flex;flex-direction:column;gap:3px;margin:-6px -18px -2px"><div style="height:4px;background:${t.accent}"></div><div style="height:1px;background:${t.accent};opacity:.5"></div></div>` : '';
+function search(t){
+  return `<button ${go('map')} style="flex:none;height:50px;border-radius:${t.searchRadius}px;border:0;background:${t.card};backdrop-filter:${t.blur};-webkit-backdrop-filter:${t.blur};box-shadow:${t.cardShadow};color:${t.mute};font-family:inherit;font-size:16px;display:flex;align-items:center;gap:10px;padding:0 16px;cursor:pointer;text-align:left">${ic('search',20,2.2)}Search meets or places</button>`;
+}
+function heading(t,text,right='Sorted for you'){
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px">
+    <h1 class="nh" style="margin:0;font-family:${t.hFont};font-weight:${t.hWeight};font-style:${t.hItalic};font-stretch:${t.hStretch};text-transform:${t.hCase};font-size:${t.hSize}px;line-height:1;letter-spacing:${t.hSpace};text-shadow:${t.hShadow};white-space:${t.hWrap}">${text}</h1>
+    ${right?`<span style="font-size:16px;font-weight:600;color:${t.accent2};white-space:nowrap">${right}</span>`:''}</div>`;
+}
+function chips(t,labels,on=0){
+  const carbon = st.theme==='carbon';
+  return `<div style="display:flex;gap:6px;padding:${t.chipsPad}px;border-radius:${t.chipsRadius}px;background:${t.chipsBg}">${labels.map((l,i)=>{const a=i===on;return `<button class="ch${a?' on':''}" aria-pressed="${a}" data-chip="${i}" style="flex:${t.chipFlex};height:${t.chipH}px;padding:0 14px;border-radius:${t.chipRadius}px;border:${a?t.chipOnBorder:t.chipBorder};box-shadow:${a?t.chipOnDeco:'none'};font-family:inherit;font-size:16px;font-weight:${a?700:500};white-space:nowrap;cursor:pointer;background:${a?t.chipOn:t.chip};color:${a?t.chipOnInk:(carbon?t.mute:t.ink)};backdrop-filter:${t.blur};-webkit-backdrop-filter:${t.blur}">${l}</button>`}).join('')}</div>`;
+}
+function dateTile(t,m){
+  return `<span class="dt" style="flex:none;width:${t.tileW}px;padding:${t.datePad};border-radius:${t.tileRadius}px;background-color:${t.tileBg};background-image:${t.tileImg};border-top:${t.tileTop};outline:${t.tileBorder};outline-offset:-1px;height:${t.tileH};box-sizing:border-box;justify-content:center;text-align:center;display:flex;flex-direction:column;gap:2px;color:${t.tileInk}">
+    <span class="dw" style="font-size:16px;font-weight:700;line-height:1.05;color:${t.dowColor};opacity:${t.dowOp}">${m.dow}</span>
+    <span style="font-family:${t.dateFont};font-weight:${t.dateWeight};font-style:${t.dateItalic};font-size:${t.dateSize}px;line-height:1;font-variant-numeric:tabular-nums">${m.date}</span></span>`;
+}
+function listWrap(t,inner){
+  return `<div class="lw" style="display:flex;flex-direction:column;gap:${t.listGap}px;padding:${t.listPad}px;border-radius:${t.listRadius}px;background-color:${t.listBg};background-image:${t.listImg};background-size:${t.listSize};background-position:${t.listPos};background-repeat:${t.listRepeat};box-shadow:${t.listShadow};outline:${t.listOutline};outline-offset:-6px;overflow:hidden">${inner}</div>`;
+}
+function meetRows(t,idx){
+  return listWrap(t, idx.map((i,k)=>{const m=MEETS[i];const div=k<idx.length-1&&t.itemDivider!=='transparent'?t.itemDivider:'0';
+    return `<a href="#" ${go('detail',i)} style="display:flex;align-items:center;gap:12px;padding:${t.itemPad}px ${t.itemPadR}px ${t.itemPad}px ${t.itemPad}px;border-radius:${t.itemRadius}px;background:${(t.itemDeco[k]||'')+t.itemBg};box-shadow:${t.itemShadow};border-bottom:${div};outline:${t.itemOutline};outline-offset:-5px;color:${t.ink}">
+      ${dateTile(t,m)}
+      <span style="flex:1;display:flex;flex-direction:column;gap:4px">
+        <span style="font-family:${t.tFont};font-weight:${t.tWeight};font-size:${t.tSize}px;line-height:1.2;text-transform:${t.tCase};letter-spacing:${t.tSpace};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.title}</span>
+        <span style="font-size:16px;color:${t.mute};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="color:${t.ink};font-weight:600">${m.time}</b> · ${m.where}</span>
+      </span></a>`}).join(''));
+}
+/* panel for non-meet rows: reuse the list look; themes whose list is separate cards get one card */
+function panel(t,rows){
+  const sep = t.itemDivider!=='transparent' ? t.itemDivider : `1px solid ${t.line}`;
+  const body = rows.map((r,k)=>`<div ${r.attr||''} style="display:flex;align-items:center;gap:12px;min-height:56px;padding:10px ${t.itemPad+2}px;${k<rows.length-1?`border-bottom:${sep};`:''}${r.attr?'cursor:pointer;':''}">${r.html}</div>`).join('');
+  if(t.listBg!=='transparent') return listWrap(t, body);
+  return `<div style="border-radius:${t.itemRadius}px;background:${t.itemBg};box-shadow:${t.itemShadow};outline:${t.itemOutline};outline-offset:-5px;overflow:hidden">${body}</div>`;
+}
+function mapBox(t,kind,h){
+  return `<div role="img" aria-label="Map" style="${h?`flex:none;height:${h}px`:`flex:${t.mapFlex};height:${t.mapCss};min-height:136px`};border-radius:${t.radius}px;overflow:hidden;border:${t.mapBorder};background:${t.land}">${mapSvg(t,kind)}</div>`;
+}
+function btn(t,label,attr=''){
+  return `<a href="#" class="b1" ${attr} style="flex:none;height:52px;border-radius:${t.btnRadius}px;background:${t.btnBg};box-shadow:${t.btnBorder};color:${t.btnInk};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;font-family:${t.btnFont};text-transform:${t.btnCase};letter-spacing:${t.btnSpace}">${label}</a>`;
+}
+function btn2(t,label,attr=''){
+  return `<a href="#" class="b2" ${attr} style="flex:none;height:52px;border-radius:${t.btnRadius}px;background:${t.glass?t.card:'transparent'};backdrop-filter:${t.blur};box-shadow:inset 0 0 0 1.5px ${t.mute};color:${t.ink};display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:17px;font-family:${t.btnFont};text-transform:${t.btnCase};letter-spacing:${t.btnSpace}">${label}</a>`;
+}
+function tabbar(t,active){
+  const g = t.glass;
+  const items = [['map','Map','map'],['home','Meets','list'],['saved','Saved','save'],['you','You','user']];
+  return `<nav aria-label="Tabs" style="position:absolute;left:${g?16:0}px;right:${g?16:0}px;bottom:${g?14:0}px;height:${g?64:78}px;padding-bottom:${g?0:8}px;border-radius:${g?32:0}px;background:${t.tab};backdrop-filter:${t.blur};-webkit-backdrop-filter:${t.blur};border-top:${g?'0':'1px solid '+t.line};box-shadow:${g?t.cardShadow:'none'};display:grid;grid-template-columns:repeat(4,minmax(0,1fr));z-index:5">
+    ${items.map(([s,l,i])=>{const a=s===active;return `<a href="#" class="tb" ${go(s)} aria-current="${a?'page':'false'}" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:16px;font-weight:${a?700:500};color:${a?t.tabOn:t.tabInk}">${a&&!g&&!t.noMark?`<span aria-hidden="true" style="position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:${t.tabOn}"></span>`:''}${ic(i)}${l}</a>`}).join('')}
+  </nav>`;
+}
+const sheetStyle = t => `display:flex;flex-direction:column;gap:${t.sheetGap}px;padding:${t.sheetPad}px;border-radius:${t.sheetRadius}px;background:${t.sheetBg};backdrop-filter:${t.blur};-webkit-backdrop-filter:${t.blur};box-shadow:${t.sheetShadow}`;
+const col = (t,inner,opts={}) => `<div style="position:relative;height:${opts.full?844:(t.glass?844:766)}px;overflow-y:auto;scrollbar-width:none;box-sizing:border-box;padding:18px 18px ${opts.full?28:(t.glass?96:18)}px;display:flex;flex-direction:column;gap:${t.gap}px">${inner}</div>`;
+const meta = (t,icon,text) => `<div style="display:flex;align-items:center;gap:10px;color:${t.ink};font-size:16px"><span style="color:${t.accent2};display:flex">${ic(icon,20)}</span>${text}</div>`;
+
+/* ---------- screens ---------- */
+const S = {
+  home(t){
+    if(t.glass) return `<div style="position:absolute;inset:0">${mapSvg(t,'route')}</div>` + col(t, `${homeHeader(t)}${search(t)}<div style="flex:none;height:150px"></div>
+      <div style="flex:none;${sheetStyle(t)}">${heading(t,'This weekend')}${chips(t,['All','Night meets','Shows'])}${meetRows(t,[0,1,2])}</div>
+      <div style="flex:1"></div>${btn(t,'Plan a drive',go('plan'))}`) + tabbar(t,'home');
+    return col(t, `${homeHeader(t)}${search(t)}<div style="flex:none;display:flex;flex-direction:column;gap:${t.sheetGap}px">${heading(t,'This weekend')}${chips(t,['All','Night meets','Shows'])}${meetRows(t,[0,1,2])}</div>${mapBox(t,'route')}${btn(t,'Plan a drive',go('plan'))}`) + tabbar(t,'home');
+  },
+  detail(t){
+    const m = MEETS[st.meet], saved = st.saved.includes(st.meet);
+    const bg = t.glass ? `<div style="position:absolute;inset:0">${mapSvg(t,'pin')}</div>` : '';
+    return bg + col(t, `${subHeader(t, t.glass?'':'Meet details', roundBtn(t,'share','Share'))}
+      ${t.glass?'<div style="flex:none;height:170px"></div>':mapBox(t,'pin',190)}
+      <div style="flex:none;${t.glass?sheetStyle(t)+';padding:18px':'display:flex;flex-direction:column;gap:14px'}">
+        <div style="display:flex;gap:14px;align-items:center">${dateTile(t,m)}<div style="flex:1">
+          <div style="font-size:16px;color:${t.accent2};font-weight:600">${m.type}</div>
+          <h1 style="margin:2px 0 0;font-family:${t.tFont};font-weight:${t.tWeight};text-transform:${t.tCase};letter-spacing:${t.tSpace};font-size:${Math.round(t.tSize*1.45)}px;line-height:1.1">${m.title}</h1></div></div>
+        ${panel(t,[{html:meta(t,'clock',`${m.time} · ${m.dow==='FRI'?'Friday':m.dow==='SAT'?'Saturday':'Sunday'} ${m.date.replace('.','/')}`)},{html:meta(t,'pin',`${m.where} · ${m.mi} away`)},{html:meta(t,'people',`${m.going} going · hosted by ${m.host}`)}])}
+        <p style="margin:0;font-size:16px;line-height:1.5;color:${t.mute}">${m.about}</p>
+      </div>
+      <div style="flex:1"></div>
+      <div style="flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">${btn2(t,(saved?'Saved':'Save'),'data-act="save"')}${btn(t,'Plan a drive',go('plan'))}</div>`, {full:true});
+  },
+  map(t){
+    const m = MEETS[st.meet];
+    return `<div style="position:absolute;inset:0">${mapSvg(t,'pins')}</div>
+      <div style="position:absolute;left:18px;right:18px;top:18px;display:flex;flex-direction:column;gap:12px">${search(t)}${chips(t,['All','Night meets','Shows','Cruises'])}</div>
+      <div style="position:absolute;left:18px;right:18px;bottom:${t.glass?94:96}px">${t.glass?`<div style="${sheetStyle(t)};padding:8px">${meetRows(t,[st.meet])}</div>`:meetRows(t,[st.meet])}</div>
+      <div style="position:absolute;right:18px;bottom:${t.glass?196:200}px">${roundBtn(t,'list','Next meet','data-act="nextpin"')}</div>` + tabbar(t,'map');
+  },
+  plan(t){
+    const m = MEETS[st.meet];
+    const tag = (txt,solid) => `<span style="flex:none;font-size:14px;font-weight:700;padding:3px 9px;border-radius:999px;${solid?`background:${t.pop};color:${t.routeCase}`:`box-shadow:inset 0 0 0 1.5px ${t.pop};color:${t.ink}`}">${txt}</span>`;
+    const stop = (icon,title,sub,right) => ({html:`<span style="flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${t.glass?'rgba(127,127,127,.18)':t.bg};color:${t.ink};box-shadow:inset 0 0 0 1px ${t.line}">${ic(icon,18)}</span><span style="flex:1;display:flex;flex-direction:column"><b style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</b><span style="color:${t.mute};font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</span></span>${right||''}`});
+    const bg = t.glass ? `<div style="position:absolute;inset:0">${mapSvg(t,'plan')}</div>` : '';
+    return bg + col(t, `${subHeader(t,'Plan a drive')}
+      ${t.glass?'<div style="flex:1;min-height:120px"></div>':mapBox(t,'plan')}
+      <div style="flex:none;${t.glass?sheetStyle(t)+';padding:14px':''}">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px"><span style="font-family:${t.hFont};font-weight:${t.hWeight};font-stretch:${t.hStretch};text-transform:${t.hCase};font-size:22px">${m.mi}</span><span style="color:${t.mute}">${m.dur} · 2 stops</span></div>
+      ${panel(t,[stop('user','Start','Your location'),stop('fuel','Fuel stop','Hwy 290 & Mopac',tag('Stop',true)),stop('flag','Regroup','Scenic overlook',tag('Checkpoint',false)),stop('pin',m.title,m.where)])}
+      </div>
+      <div style="flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px">${btn2(t,'Add stop')}${btn(t,'Start drive')}</div>`, {full:true});
+  },
+  saved(t){
+    const list = st.saved.length ? meetRows(t,st.saved) : `<p style="color:${t.mute};margin:0">Nothing saved yet. Tap a meet, then Save.</p>`;
+    return col(t, `${homeHeader(t)}${heading(t,'Saved','')}${chips(t,['Upcoming','Past'])}${list}
+      <div style="flex:none;margin-top:6px">${heading(t,'Past meets','')}</div>
+      ${panel(t,[{html:`<span style="flex:1"><b style="font-weight:600">Downtown Late Night</b><br><span style="color:${t.mute}">12.13 · 64 went</span></span>${ic('chev',20)}`},{html:`<span style="flex:1"><b style="font-weight:600">Lakeside Morning Run</b><br><span style="color:${t.mute}">12.07 · 38 went</span></span>${ic('chev',20)}`}])}`) + tabbar(t,'saved');
+  },
+  you(t){
+    const name = NAMES.find(n=>n[0]===st.theme)[1];
+    const stat = (n,l) => `<div style="flex:1;text-align:center;padding:12px 4px"><div style="font-family:${t.hFont};font-weight:${t.hWeight};font-stretch:${t.hStretch};font-size:24px;line-height:1.1">${n}</div><div style="color:${t.mute};font-size:16px">${l}</div></div>`;
+    const row = (icon,l,v,attr) => ({attr, html:`<span style="color:${t.accent2};display:flex">${ic(icon,20)}</span><span style="flex:1">${l}</span><span style="color:${t.mute};white-space:nowrap">${v}</span>${ic('chev',18)}`});
+    return col(t, `<header style="flex:none;display:flex;align-items:center;height:46px">${logo(t)}</header>${stripe(t)}
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${t.btnBg};color:${t.btnInk};box-shadow:${t.btnBorder};font-family:${t.hFont};font-weight:${t.hWeight};font-size:24px">AR</div>
+        <div><div style="font-family:${t.tFont};font-weight:${t.tWeight};text-transform:${t.tCase};font-size:22px;line-height:1.15">Alex Rivera</div><div style="color:${t.mute}">Member since 2025</div></div>
+      </div>
+      ${listWrap(t,`<div style="display:flex;${t.listBg==='transparent'?`background:${t.itemBg};box-shadow:${t.itemShadow};border-radius:${t.itemRadius}px;outline:${t.itemOutline};outline-offset:-5px`:''}">${stat(12,'Meets')}${stat(340,'Miles')}${stat(7,'Stamps')}</div>`)}
+      ${heading(t,'My garage','')}
+      ${panel(t,[{html:`<span style="flex:none;width:52px;height:52px;border-radius:${Math.min(t.radius,14)}px;display:flex;align-items:center;justify-content:center;background:${t.btnBg};color:${t.btnInk};box-shadow:${t.btnBorder}">${ic('car',28)}</span><span style="flex:1"><b style="font-weight:600">2019 hatchback</b><br><span style="color:${t.mute}">Daily · wing, wheels, roof rack</span></span>${ic('chev',20)}`}])}
+      ${panel(t,[row('brush','Style pack',name,'data-act="cycle"'),row('bell','Notifications','On'),row('lock','Privacy','Friends')])}`) + tabbar(t,'you');
+  }
+};
+
+/* ---------- render ---------- */
+const phone = document.getElementById('phone');
+let hist = [];
+function render(){
+  const t = T();
+  phone.style.cssText = `width:390px;height:844px;position:relative;overflow:hidden;border-radius:48px;background-color:${t.bg};background-image:${t.bgImg};background-size:${t.bgSize};background-position:${t.bgPos};background-repeat:${t.bgRepeat};color:${t.ink};font-family:${t.body};font-size:16px;transform-origin:top left;box-shadow:0 0 0 10px #0B0C0E,0 0 0 11px #2C2E33,0 30px 80px rgba(0,0,0,.55)`;
+  phone.innerHTML = (t.css ? `<style>${t.css}</style>` : '') + S[st.screen](t);
+  fit();
+  document.getElementById('theme').value = st.theme;
+  document.getElementById('m-light').setAttribute('aria-pressed', st.mode==='light');
+  document.getElementById('m-dark').setAttribute('aria-pressed', st.mode==='dark');
+  document.querySelectorAll('#jump button').forEach(b=>b.setAttribute('aria-current', b.dataset.s===st.screen));
+  try{ localStorage.setItem('pm-demo', JSON.stringify({theme:st.theme,mode:st.mode,saved:st.saved})); }catch(e){}
+}
+function fit(){
+  const avail = Math.min(window.innerHeight - 150, 900);
+  const s = Math.max(.55, Math.min(1, avail/844, (window.innerWidth-40)/390));
+  phone.style.transform = `scale(${s})`;
+  const h = document.getElementById('holder'); h.style.width = 390*s+'px'; h.style.height = 844*s+'px';
+}
+function nav(s){ if(s===st.screen) return; hist.push(st.screen); st.screen = s; render(); }
+
+document.getElementById('theme').innerHTML = NAMES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+document.getElementById('jump').innerHTML = '<p>Jump to a screen</p>' + SCREENS.map(([s,l])=>`<button data-s="${s}">${l}</button>`).join('') + '<div class="note">Or tap around inside the phone. Sample meets and names are made up.</div>';
+document.getElementById('theme').addEventListener('change', e=>{ st.theme = e.target.value; render(); });
+document.getElementById('m-light').addEventListener('click', ()=>{ st.mode='light'; render(); });
+document.getElementById('m-dark').addEventListener('click', ()=>{ st.mode='dark'; render(); });
+document.getElementById('jump').addEventListener('click', e=>{ const b=e.target.closest('button[data-s]'); if(b){ hist=[]; st.screen=b.dataset.s; render(); } });
+phone.addEventListener('click', e=>{
+  const a = e.target.closest('[data-go],[data-act],[data-chip]');
+  if(!a) return;
+  e.preventDefault();
+  if(a.dataset.chip!=null){ a.parentElement.querySelectorAll('[data-chip]').forEach(c=>c.setAttribute('aria-pressed','false')); return render2(a); }
+  if(a.dataset.go==='back'){ st.screen = hist.pop() || 'home'; return render(); }
+  if(a.dataset.go){ if(a.dataset.i!=null) st.meet = +a.dataset.i; return nav(a.dataset.go); }
+  const act = a.dataset.act;
+  if(act==='save'){ st.saved = st.saved.includes(st.meet) ? st.saved.filter(x=>x!==st.meet) : [...st.saved, st.meet].sort(); render(); }
+  if(act==='cycle'){ const i = NAMES.findIndex(n=>n[0]===st.theme); st.theme = NAMES[(i+1)%NAMES.length][0]; render(); }
+  if(act==='nextpin'){ st.meet = (st.meet+1)%MEETS.length; render(); }
+});
+/* chip taps just move the selection, the list stays the same in the demo */
+function render2(btnEl){
+  const t = T(), carbon = st.theme==='carbon';
+  btnEl.parentElement.querySelectorAll('[data-chip]').forEach(c=>{
+    const a = c===btnEl;
+    c.setAttribute('aria-pressed', a);
+    Object.assign(c.style, {border: a?t.chipOnBorder:t.chipBorder, boxShadow: a?t.chipOnDeco:'none', fontWeight: a?700:500, background: a?t.chipOn:t.chip, color: a?t.chipOnInk:(carbon?t.mute:t.ink)});
+  });
+}
+window.addEventListener('resize', fit);
+st.screen = 'home';
+render();
+}
+</script>
+</body>
+</html>
