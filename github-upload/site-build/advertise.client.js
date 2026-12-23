@@ -25,14 +25,14 @@
   function render() {
     var st = S.st || {}, P = prices(), known = !!S.st && st.visits_7d != null;
     // stats
-    var sv = { visits_day: known ? n(st.visits_day) : '—', visits_7d: known ? n(st.visits_7d) : '—', subscribers: S.st ? n(st.subscribers) : '—', meets_30d: S.st ? n(st.meets_30d) : '—' };
+    var sv = { visits_day: known ? n(st.visits_day) : '—', visits_7d: known ? n(st.visits_7d) : '—', subscribers: S.st && st.subscribers >= 100 ? n(st.subscribers) : '—', meets_30d: S.st ? n(st.meets_30d) : '—' };
     if (S.st) $$('[data-stat]').forEach(function (el) { var v = sv[el.getAttribute('data-stat')]; if (v !== '—') el.textContent = v; });   // built-in numbers stay until fresh ones arrive
     if (st.mobile_pct != null) $('#adv-mobile').textContent = st.mobile_pct + '% of visits are on a phone.';
     var asOf = st.as_of ? new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(st.as_of)) : '';
-    if (S.st && known) { $('#adv-asof').textContent = 'Live from the site’s own visit counter and the email list, as of ' + asOf + ' Central.'; $('#adv-asof').hidden = false; }
+    if (S.st && known) { $('#adv-asof').textContent = 'Live from the site’s own visit counter' + (st.subscribers >= 100 ? ' and the email list' : '') + ', as of ' + asOf + ' Central.'; $('#adv-asof').hidden = false; }
     // packages
     var left = st.ticker_slots != null ? Math.max(0, st.ticker_slots - (st.ticker_live || 0)) : null;
-    var notes = { ticker: left == null ? '' : left === 0 ? 'ALL SPOTS TAKEN' : left + ' OF ' + st.ticker_slots + ' SPOTS OPEN', newsletter: st.subscribers ? n(st.subscribers) + ' SUBSCRIBERS' : '', post: '', magazine: 'LIMITED SPOTS' };
+    var notes = { ticker: left == null ? '' : left === 0 ? 'ALL SPOTS TAKEN' : left + ' OF ' + st.ticker_slots + ' SPOTS OPEN', newsletter: st.subscribers >= 100 ? n(st.subscribers) + ' SUBSCRIBERS' : '', post: '', magazine: 'LIMITED SPOTS' };
     $$('.pack').forEach(function (b) {
       var k = b.getAttribute('data-pkg'); b.setAttribute('aria-checked', String(S.pkg === k));
       var pp = $('.pp', b); if (pp) pp.textContent = money(P[k]);   // card prices hidden (Dec 7): the total shows in the form before payment

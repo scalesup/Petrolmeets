@@ -212,11 +212,11 @@ function meetPage(m, others, cfg) {
     + (m.entry ? `<dt>Entry</dt><dd>${esc(m.entry)}</dd>` : '')
     + (kbOf(m) ? `<dt>Good to know</dt><dd><b>${esc(kbOf(m))}</b><br><span class="mute">From the host and drivers who went. Low-clearance spots come from drivers’ road reports.</span></dd>` : '')
     + (psOf(m) ? `<dt>Rated</dt><dd><b>${esc(psOf(m))}</b><br><span class="mute">Only drivers who checked in at the meet can rate it.</span></dd>` : '')
-    + `<dt>Source</dt><dd>${esc(trustOf(m))}<br><span class="mute">Details can change. Check the host’s post before you go.</span></dd>`
+    + `<dt>Source</dt><dd>${esc(trustOf(m))}<br><span class="mute">Details can change. This page updates every hour.</span></dd>`
     + (m.org ? `<dt>Host</dt><dd>${HUB.host[hostKey(m)] ? `<a href="${HUB.host[hostKey(m)]}">${esc(m.org.name || '')}</a>` : esc(m.org.name || '')}${tick(m)}${m.org.handle ? ` <a href="https://instagram.com/${esc(String(m.org.handle).replace(/^@/, ''))}" rel="noopener">@${esc(String(m.org.handle).replace(/^@/, ''))}</a>` : ''}</dd>` : '')
     + `</dl>` + (L && !ended && n !== 'cancelled' ? `<div class="btns"><a class="btn" data-ev="directions" href="${esc(L.apple)}">Apple Maps</a><a class="btn" data-ev="directions" href="${esc(L.google)}">Google Maps</a><a class="btn" data-ev="directions" href="${esc(L.waze)}">Waze</a></div>` : '')
     + (!ended ? `<div class="btns"><a class="btn line" data-ev="calendar" href="/cal/meet-${String(m.id).slice(0, 8)}.ics" download="${esc(slugify(m.title) || 'car-meet')}.ics">Add to calendar</a></div>` : '')
-    + `<div class="btns"><a class="btn line" href="/?meet=${m.id}">See it on the map</a></div><p class="mute" style="font-size:16px;margin:0">Latest details live on the host’s post. Don’t use your phone while driving.</p></div>`
+    + `<div class="btns"><a class="btn line" href="/?meet=${m.id}">See it on the map</a></div><p class="mute" style="font-size:16px;margin:0">Don’t use your phone while driving.</p></div>`
     + ((pk => pk.length && !ended ? `<section class="pk" style="margin-top:22px" aria-label="Parking"><b>Parking</b><dl>${pk.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>` : '')(m.parking ? [['Park', m.parking.main], ['Overflow', m.parking.overflow], ['Stay out of', m.parking.avoid]].filter(x => x[1]) : []))
     + (HUB.area[areaKey(m)] ? `<p style="margin:22px 0 0"><a href="${HUB.area[areaKey(m)]}">More car meets in ${esc(m.area)} →</a></p>` : '')
     + `<h2>${ended ? 'What’s on next around Austin' : 'More meets around Austin'}</h2><ul class="list">${others.map(o => mcard(o, '')).join('')}</ul>`
@@ -429,10 +429,12 @@ function advertisePage(cfg, st) {
     ['post', 'Sponsored post', ' once', 24900, 'A short highlight inside a Magazine story that opens your own full sponsored post page. It stays up for good and gets found on Google.'],
     ['magazine', 'Magazine Highlight', '/week', 12900, 'A small SPONSORED highlight box on the Magazine’s weekly pages: your name, a short pitch and your link. Not a full page or an article.']];
   // Dec 15: live numbers are rendered at build time (no "—" / "Loading…" without JS); a stat with no data is left out
+  // Dec 22: the subscriber count stays hidden until the list reaches SUBS_MIN
+  const SUBS_MIN = 100;
   st = st || {}; const num = v => Number(v).toLocaleString('en-US');
   const stat = (k, l) => st[k] == null ? '' : `<div class="card stat"><span>${l}</span><b data-stat="${k}">${num(st[k])}</b></div>`;
-  const asOf = st.as_of && st.visits_7d != null ? 'Live from the site’s own visit counter and the email list, as of ' + fmt(st.as_of, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' Central.' : '';
-  const statsHtml = stat('visits_day', 'visits a day on average') + stat('visits_7d', 'visits in the last 7 days') + stat('subscribers', 'weekly email subscribers') + stat('meets_30d', 'meets on the map, next 30 days');
+  const asOf = st.as_of && st.visits_7d != null ? 'Live from the site’s own visit counter' + (+st.subscribers >= SUBS_MIN ? ' and the email list' : '') + ', as of ' + fmt(st.as_of, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' Central.' : '';
+  const statsHtml = stat('visits_day', 'visits a day on average') + stat('visits_7d', 'visits in the last 7 days') + (+st.subscribers >= SUBS_MIN ? stat('subscribers', 'weekly email subscribers') : '') + stat('meets_30d', 'meets on the map, next 30 days');
   return head({ title: 'Sponsor PetrolMeets: reach Austin’s car scene', desc: 'Put your shop in front of Austin drivers who open PetrolMeets to find their next car meet. Site ticker, Magazine Highlight and sponsored posts, with live visitor numbers.', path: '/advertise/', on: 'adv', extra: ADV_CSS })
     + `<main id="main" tabindex="-1" class="w adv"><div id="adv-banner" class="notice adv-banner" role="status" hidden></div>`
     + `<section><div class="k">Sponsors</div><span class="script">Reach Austin’s</span><h1 class="mag" style="text-shadow:var(--hs-c)">CAR SCENE</h1><p class="dek">A spot in front of Austin drivers who open PetrolMeets because they want to find their next car meet. Detailers, tint and wrap shops, parts, tires, food trucks, photographers: this is your crowd.</p><div class="dash"></div></section>`
@@ -570,7 +572,7 @@ function icsEvent(m) {
   const n = noticeOf(m), cancelled = n === 'cancelled' || m.status === 'cancelled', url = SITE + '/meets/' + m.slug + '/';
   const where = m.private ? (m.area || 'Austin area') + ' (private meet: the host shares the spot with approved guests)' : (m.venue && m.address && !String(m.address).toLowerCase().startsWith(String(m.venue).toLowerCase()) ? m.venue + ', ' + m.address : m.address || m.venue || m.area || '');
   const desc = [n ? NOTICE[n] + (m.notice_note ? ': ' + m.notice_note : '') : '', m.headsup ? 'Heads up from the host: ' + m.headsup : '', m.about || '', m.entry ? 'Entry: ' + m.entry : '', m.org ? 'Host: ' + (m.org.name || '@' + String(m.org.handle || '').replace(/^@/, '')) : '',
-    'Details and directions: ' + url, 'Latest details live on the host’s post.'].filter(Boolean).join('\n');
+    'Details and directions: ' + url].filter(Boolean).join('\n');
   return ['BEGIN:VEVENT', 'UID:' + m.id + '@petrolmeets.com', 'DTSTAMP:' + icsDT(Date.now()), 'LAST-MODIFIED:' + icsDT(m.updated_at || Date.now()),
     'DTSTART:' + icsDT(m.starts_at), 'DTEND:' + icsDT(endOf(m)), 'SUMMARY:' + icsEsc((cancelled ? 'CANCELED: ' : n ? NOTICE[n] + ': ' : '') + m.title), 'LOCATION:' + icsEsc(where),
     ...(!m.private && Number.isFinite(+m.lat) && Number.isFinite(+m.lng) ? ['GEO:' + (+m.lat).toFixed(6) + ';' + (+m.lng).toFixed(6)] : []),
