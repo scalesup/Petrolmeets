@@ -388,15 +388,17 @@ body.shake { animation:bodyshake .35s .32s; }
   }
   var RORD = { common: 0, rare: 1, epic: 2, legendary: 3 };
   function byRarity(p, q) { return ((RORD[p.rarity] == null ? 9 : RORD[p.rarity]) - (RORD[q.rarity] == null ? 9 : RORD[q.rarity])) || String(p.name || '').localeCompare(String(q.name || '')); }
+  // Dec 24 (Wes): previews of things to unlock show a plain grey car with black accents, not your own colours
+  function plainCar(R) { var D = R.DEFAULT; return { kind: (RIDE && RIDE.kind) || D.kind, paint: '#B9C2CC', accent: '#141518', wheel: '#1d1f23', caliper: D.caliper, tint: D.tint, wheelStyle: '', stripe: false }; }
   function carArt(it, w) {
     var R = window.PMRide; if (!R) return '';
-    var ride = Object.assign({}, RIDE || R.DEFAULT, it.art || {});
+    var ride = Object.assign({}, plainCar(R), it.art || {});
     return R.pic(ride, { width: w + 'px' });
   }
   function art(it, size) {
     if (it.kind === 'badge') return '<img loading="lazy" decoding="async" src="' + esc(it.art && it.art.img) + '" alt="" width="' + size + '" height="' + size + '" style="display:block;border-radius:22%">';
     if (it.kind === 'car') { var R = window.PMRide; if (!R) return '';
-      var base = Object.assign({}, RIDE || R.DEFAULT, { kind: it.art && it.art.kind });
+      var base = Object.assign({}, plainCar(R), { kind: it.art && it.art.kind });
       // Locked cars preview in your paint, but a dark paint would vanish on the dark card, so those preview in silver
       if (!it.owned) { base.wrap = null; var hx = String(base.paint || '').replace('#', ''), lum = hx.length === 6 ? (0.2126 * parseInt(hx.substr(0, 2), 16) + 0.7152 * parseInt(hx.substr(2, 2), 16) + 0.0722 * parseInt(hx.substr(4, 2), 16)) / 255 : 0; if (lum < 0.35) base.paint = '#B9C2CC'; }
       return R.pic(base, { width: (size * 1.6) + 'px' }); }
