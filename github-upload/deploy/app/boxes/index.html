@@ -61,9 +61,12 @@ h2 { font-size:24px; font-weight:900; font-style:italic; font-stretch:112%; line
 .prog-top { display:flex; justify-content:space-between; gap:10px; font-weight:800; }
 .bar { position:relative; height:14px; margin-top:8px; border-radius:8px; background:rgba(255,255,255,.08); overflow:hidden; }
 .bar i { position:absolute; inset:0 auto 0 0; width:0; border-radius:8px; background:linear-gradient(90deg, var(--cyan), #7CF0FF); transition:width 1.4s cubic-bezier(.2,.8,.2,1); }
-.bar i::after { content:''; position:absolute; inset:0; background:linear-gradient(100deg, transparent 30%, rgba(255,255,255,.75) 50%, transparent 70%); transform:translateX(-120%); animation:glint 3.2s 1.6s ease-in-out infinite; }
+.bar i::after { content:none; }
+/* Dec 24 (Wes): the shine sweeps the whole bar, edge to edge, instead of stopping where the fill ends */
+.bar::after { content:''; position:absolute; top:0; bottom:0; left:0; width:28%; pointer-events:none; background:linear-gradient(100deg, transparent, rgba(255,255,255,.5) 50%, transparent); transform:translateX(-110%); animation:sweep 3.4s 1.2s ease-in-out infinite; }
+@keyframes sweep { 0% { transform:translateX(-110%); } 60%,100% { transform:translateX(370%); } }
+@media (prefers-reduced-motion: reduce) { .bar::after { animation:none; display:none; } }
 .bar.orange i { background:linear-gradient(90deg, var(--orange), #FF9B5E); }
-@keyframes glint { 0% { transform:translateX(-120%); } 45%,100% { transform:translateX(120%); } }
 .prog-sub { margin-top:6px; color:var(--mute); }
 .mrz { margin:18px -18px 0; padding:10px 18px 12px; background:rgba(0,0,0,.28); border-top:1px dashed rgba(255,255,255,.14);
   font:600 16px/1.35 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing:.12em; color:rgba(250,249,250,.55); white-space:nowrap; overflow:hidden; text-overflow:clip; }
@@ -241,7 +244,7 @@ body.shake { animation:bodyshake .35s .32s; }
 .wallet .big { font-size:44px; font-weight:900; font-style:italic; font-stretch:112%; line-height:1; color:var(--cyan); }
 .wallet .row { display:flex; justify-content:space-between; gap:10px; margin-top:16px; color:var(--mute); font-weight:700; }
 .wallet .row b { color:var(--text); }
-.bar { height:12px; border-radius:7px; background:rgba(255,255,255,.1); overflow:hidden; margin-top:8px; }
+.bar { position:relative; height:12px; border-radius:7px; background:rgba(255,255,255,.1); overflow:hidden; margin-top:8px; }
 .bar i { display:block; height:100%; border-radius:7px; background:linear-gradient(90deg,var(--orange),#FFC93C); }
 .crates { display:flex; gap:12px; overflow-x:auto; padding:4px 2px 10px; scroll-snap-type:x mandatory; scrollbar-width:none; }
 .crate { flex:0 0 172px; scroll-snap-align:start; padding:14px 12px 12px; text-align:center; border-radius:18px; border:1px solid var(--line); background:var(--panel); cursor:pointer; }
@@ -271,9 +274,10 @@ body.shake { animation:bodyshake .35s .32s; }
 .item .art { height:92px; display:grid; place-items:center; }
 .item .art svg { max-height:92px; }
 .item .art { position:relative; border-radius:12px; overflow:hidden; }
-.item .art.locked > :not(.lockcov) { filter:brightness(.35) saturate(.5); }
-.lockcov { position:absolute; inset:0; display:grid; place-items:center; background:rgba(8,9,11,.45); }
-.lockcov svg { width:34px; height:34px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+/* Dec 24 (Wes): locked items show as a clear preview so you can see what you're unlocking; a small lock sits in the corner */
+.item .art.locked > :not(.lockcov) { filter:saturate(.9); }
+.lockcov { position:absolute; top:8px; right:8px; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(8,9,11,.72); border:1px solid rgba(255,255,255,.22); }
+.lockcov svg { width:16px; height:16px; }
 .item b { display:block; margin-top:8px; font-weight:800; }
 .item .rar { font-size:16px; font-weight:800; text-transform:capitalize; }
 .item .qty { position:absolute; top:10px; right:12px; font-weight:900; color:var(--mute); }
@@ -391,7 +395,11 @@ body.shake { animation:bodyshake .35s .32s; }
   }
   function art(it, size) {
     if (it.kind === 'badge') return '<img src="' + esc(it.art && it.art.img) + '" alt="" width="' + size + '" height="' + size + '" style="display:block;border-radius:22%">';
-    if (it.kind === 'car') { var R = window.PMRide; return R ? R.pic(Object.assign({}, RIDE || R.DEFAULT, { kind: it.art && it.art.kind }), { width: (size * 1.6) + 'px' }) : ''; }
+    if (it.kind === 'car') { var R = window.PMRide; if (!R) return '';
+      var base = Object.assign({}, RIDE || R.DEFAULT, { kind: it.art && it.art.kind });
+      // Locked cars preview in your paint, but a dark paint would vanish on the dark card, so those preview in silver
+      if (!it.owned) { base.wrap = null; var hx = String(base.paint || '').replace('#', ''), lum = hx.length === 6 ? (0.2126 * parseInt(hx.substr(0, 2), 16) + 0.7152 * parseInt(hx.substr(2, 2), 16) + 0.0722 * parseInt(hx.substr(4, 2), 16)) / 255 : 0; if (lum < 0.35) base.paint = '#B9C2CC'; }
+      return R.pic(base, { width: (size * 1.6) + 'px' }); }
     if (it.kind === 'livery') return carArt(it, size * 1.6);
     if (it.kind === 'stamp') return stampArt(it, size);
     return '<svg viewBox="0 0 120 80" width="' + size * 1.4 + '" aria-hidden="true"><rect x="4" y="8" width="112" height="64" rx="10" fill="#22E4FE"/><circle cx="4" cy="40" r="10" fill="#1D1F25"/><circle cx="116" cy="40" r="10" fill="#1D1F25"/><text x="60" y="47" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="16" fill="#15161A">DEAL</text></svg>';
