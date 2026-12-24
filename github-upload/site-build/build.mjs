@@ -536,8 +536,8 @@ const BUILDS = [
   ['First', 'Mazda 3', 'Mazda', 'Came electric blue. Dipped orange by hand to look like a NOS bottle, with a glow-in-the-dark wing.', 'orange', 'mazda', 'Electric blue Mazda 3 hatchback with a matte black hood and orange accents', ''],
   ['Then', 'Dodge Dart', 'Dart', 'Built as Robin, to roll out next to my brother’s Joker Mustang and a good friend’s Batman Viper.', 'cyan', 'dart', 'Red Dodge Dart with a yellow stripe parked beside a matte black Viper with yellow stripes', 'DCS Productions'],
   ['Then', 'S550 Mustang', 'S550', 'Turned into Barricade: all black, matte white police-style panels, and “Decepticon” in a reflective wrap that lit up when light hit it.', 'cyan', 'mustang', 'Black S550 Mustang with a white roof, white mirrors and white side skirts', ''],
-  ['Now', '2019 Veloster', 'Veloster', 'Green and black. A 65-inch carbon fiber wing, custom wheels on spacers, a roof rack, and custom parts still in the works.', 'orange', '', '', '']];
-const ABOUT_DIM = {"mazda": [640, 412], "dart": [640, 427], "mustang": [640, 310], "meet": [640, 193], "track": [640, 280]};
+  ['Now', '2019 Veloster', 'Veloster', 'Green and black. A 65-inch carbon fiber wing, custom wheels on spacers, a roof rack, and custom parts still in the works.', 'orange', 'veloster', 'Black 2019 Veloster with green mirrors, a big rear wing and a roof rack, parked at sunset', '']];
+const ABOUT_DIM = {"mazda": [640, 412], "dart": [640, 427], "mustang": [640, 310], "meet": [640, 193], "track": [640, 280], "veloster": [640, 459]};
 // Wes's own photos (Dec 24). Superhero and Transformers marks, plates and slogans are blurred in the files themselves.
 const abPic = (n, alt, eager) => `<img class="ab-img" src="/assets/about/${n}-640.webp" srcset="/assets/about/${n}-640.webp 640w, /assets/about/${n}-1200.webp 1200w" sizes="(min-width:900px) 820px, calc(100vw - 40px)" width="${ABOUT_DIM[n][0]}" height="${ABOUT_DIM[n][1]}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 function aboutPage(cfg) {
