@@ -344,7 +344,7 @@
       const u = remember(key, c.toDataURL('image/png'));
       try { document.querySelectorAll('img[data-pmw="' + key + '"]').forEach(e => { e.src = u; }); } catch (e) {}
     });
-    return '<img data-pmw="' + esc(key) + '" src="' + (done || src) + '" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none;transform:scaleX(-1)">';   // Dec 24 (Wes): mirrored so wraps face the same way as every other car
+    return '<img data-pmw="' + esc(key) + '" src="' + (done || src) + '" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none' + (opt.flip ? '' : ';transform:scaleX(-1)') + '">';   // Dec 24 (Wes): mirrored like the body photos so wraps face the same way as every other car
   }
   // Synchronous repaint — returns null if the kind hasn't been analysed yet.
   function paintNow(kind, paint, cut, parts) {
@@ -414,7 +414,7 @@
     opt = opt || {};
     { const w0 = raw && raw.wrap, kd = raw && (raw.kind === 'hatchback' ? 'hatch' : raw.kind);   // Dec 15: full livery wraps are pre-made images per body; they face left like the body photos but are shown unmirrored so numbers and text read correctly
       if (w0 && /^\/assets\/liveries\/[a-z0-9_]+\/$/.test(w0) && RIM_IDS[raw.wheelStyle] && opt.parts !== false) return wrapPic(w0 + (KINDS[kd] ? kd : DEFAULT.kind) + '.webp', KINDS[kd] ? kd : DEFAULT.kind, { rim: raw.wheelStyle, wheel: raw.wheel, caliper: raw.caliper || DEFAULT.caliper }, opt);
-      if (w0 && /^\/assets\/liveries\/[a-z0-9_]+\/$/.test(w0)) return '<img src="' + w0 + (KINDS[kd] ? kd : DEFAULT.kind) + '.webp" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none">'; } const o = norm(raw), parts = opt.parts === false ? null : { wheel: o.wheel, caliper: o.caliper, accent: o.accent, tint: o.tint, rim: RIM_IDS[o.wheelStyle] ? o.wheelStyle : '' }, key = 'c:' + o.kind + o.paint + partsKey(parts), url = paintNow(o.kind, o.paint, true, parts);
+      if (w0 && /^\/assets\/liveries\/[a-z0-9_]+\/$/.test(w0)) return '<img src="' + w0 + (KINDS[kd] ? kd : DEFAULT.kind) + '.webp" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none' + (opt.flip ? '' : ';transform:scaleX(-1)') + '">'; } const o = norm(raw), parts = opt.parts === false ? null : { wheel: o.wheel, caliper: o.caliper, accent: o.accent, tint: o.tint, rim: RIM_IDS[o.wheelStyle] ? o.wheelStyle : '' }, key = 'c:' + o.kind + o.paint + partsKey(parts), url = paintNow(o.kind, o.paint, true, parts);
     if (!url) tint(o.kind, o.paint, true, parts).then(u => { try { document.querySelectorAll('img[data-pmr="' + key + '"]').forEach(im => { im.src = u; }); } catch (e) {} });
     return '<img data-pmr="' + esc(key) + '" src="' + (url || photo.last['c:' + o.kind] || photoPath(o.kind)) + '" alt="' + esc(KINDS[o.kind].name) + '" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none' + (opt.flip ? '' : ';transform:scaleX(-1)') + '">';
   }
