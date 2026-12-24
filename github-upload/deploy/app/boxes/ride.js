@@ -344,7 +344,7 @@
       const u = remember(key, c.toDataURL('image/png'));
       try { document.querySelectorAll('img[data-pmw="' + key + '"]').forEach(e => { e.src = u; }); } catch (e) {}
     });
-    return '<img data-pmw="' + esc(key) + '" src="' + (done || src) + '" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none">';
+    return '<img data-pmw="' + esc(key) + '" src="' + (done || src) + '" alt="" draggable="false" style="display:block;width:' + (opt.width || '100%') + ';aspect-ratio:2/1;object-fit:contain;pointer-events:none;-webkit-user-drag:none;transform:scaleX(-1)">';   // Dec 24 (Wes): mirrored so wraps face the same way as every other car
   }
   // Synchronous repaint — returns null if the kind hasn't been analysed yet.
   function paintNow(kind, paint, cut, parts) {
