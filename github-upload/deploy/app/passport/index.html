@@ -92,7 +92,7 @@ h2 { font-size:24px; font-weight:900; font-style:italic; font-stretch:112%; line
 @keyframes float { 0%,100% { transform:translateY(0) rotate(-1deg); } 50% { transform:translateY(-5px) rotate(1deg); } }
 .lb-l { animation:blinkA 1.1s steps(1) infinite; } .lb-r { animation:blinkB 1.1s steps(1) infinite; }
 @keyframes blinkA { 0%,49% { opacity:1; } 50%,100% { opacity:.25; } } @keyframes blinkB { 0%,49% { opacity:.25; } 50%,100% { opacity:1; } }
-.ranks { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding:4px 16px 14px; margin:0 -16px; scrollbar-width:none; }
+.ranks { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; padding:4px 16px 14px; margin:0 -16px; scrollbar-width:none; }
 .ranks::-webkit-scrollbar { display:none; }
 .rk { flex:0 0 138px; scroll-snap-align:center; padding:14px 10px 14px; text-align:center; position:relative; }
 .rk .emb { width:96px; height:96px; margin:0 auto; }
@@ -506,7 +506,7 @@ body.shake { animation:bodyshake .35s .32s; }
   // ---------- small helpers ----------
   // Equipped profile badge (from the board data) or the initial on a color.
   function badgeOk(b) { return typeof b === 'string' && /^\/app\/badges\/[a-z0-9_]+\.webp$/.test(b); }
-  function avFace(r) { return badgeOk(r.badge) ? '<img class="avb" src="' + esc(r.badge) + '" alt="">' : initials(r.name); }
+  function avFace(r) { return badgeOk(r.badge) ? '<img class="avb" loading="lazy" decoding="async" src="' + esc(r.badge) + '" alt="">' : initials(r.name); }
   function avBg(r) { return badgeOk(r.badge) ? '#15161A' : avColor(r.name); }
   function initials(n) { var p = String(n || '?').trim().split(/\s+/); return esc(((p[0] || '?')[0] || '?').toUpperCase()); }
   var AVC = ['#22E4FE', '#FE7A2F', '#B892FF', '#FFC93C', '#7CF0B4', '#FF8FB8'];
@@ -556,7 +556,7 @@ body.shake { animation:bodyshake .35s .32s; }
       + '</ul><div class="reward"><div class="st">' + stampArt({ key: 'season', season: true, rarity: 'epic', name: S.name, info: 'Season ' + String(S.num || 1).padStart(2, '0') + ' · ' + (S.month || '') + '.' }) + '</div>'
       + '<div><b>Reward: the ' + esc(S.name || '') + ' stamp</b><div class="mute">Limited. Only drivers who finish this month’s challenge get it.</div></div></div></div></section>';
     // ranks
-    h += '<section class="sec" aria-labelledby="h-ranks"><div class="sec-head"><div><div class="kick">Ranks</div><h2 id="h-ranks">The road to Legend</h2></div></div><div class="ranks" tabindex="0" aria-label="All ranks">'
+    h += '<section class="sec" aria-labelledby="h-ranks"><div class="sec-head"><div><div class="kick">Ranks</div><h2 id="h-ranks">The road to Legend</h2></div></div><div class="ranks" role="region" tabindex="0" aria-label="All ranks">'
       + (D.ranks || []).map(function (r) { var cur = r.level === rk.level, lock = r.level > rk.level;
         return '<div class="card rk' + (cur ? ' cur' : '') + (lock ? ' lock' : '') + '"><div class="emb">' + emblem(r.level) + '</div>' + (lock ? '<span class="lockico">' + LOCK + '</span>' : '')
           + '<b>' + esc(r.name) + '</b><span>' + (r.at ? num(r.at) + ' RP' : 'Start') + '</span><span class="sr">' + (cur ? ', your rank' : lock ? ', locked' : ', earned') + '</span></div>'; }).join('') + '</div></section>';

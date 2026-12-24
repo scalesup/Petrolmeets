@@ -65,6 +65,9 @@ export function unbundle(ROOT, { seo } = {}) {
       url[uuid] = save(bytes, EXT[String(e.mime).split(';')[0].trim()] || 'bin');
     }
     for (const [uuid, u] of Object.entries(url)) tpl = tpl.split(uuid).join(u);
+    // Dec 24: the page shell also names /fonts/*.woff2, and the bundle carries the same font files, so phones downloaded
+    // Archivo twice. Point the shell at the shared content-hashed copy so each font is fetched once and cached for a year.
+    tpl = tpl.replace(/(['"(])\/fonts\/([\w.-]+\.woff2)/g, (m, q, n) => { const f = join(ROOT, 'fonts', n); return existsSync(f) ? q + save(readFileSync(f), 'woff2') : m; });
     // same as the loader: local copies replace CDN files, so SRI/crossorigin no longer apply
     tpl = tpl.replace(/\s+integrity="[^"]*"/gi, '').replace(/\s+crossorigin="[^"]*"/gi, '');
     const res = {}; for (const r of ext) if (url[r.uuid]) res[r.id] = url[r.uuid];

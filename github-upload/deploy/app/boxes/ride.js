@@ -244,7 +244,7 @@
   }
   // Rendered body photos (silver studio shots on #121b27). tint() repaints the body in any color.
   const photo = { base: /(^|\.)petrolmeets\.com$|netlify\.app$/.test(location.hostname) ? '/assets/bodies/' : 'assets/bodies/', bg: '#121b27', cache: {}, pending: {}, last: {} };
-  const photoPath = kind => photo.base + (KINDS[kind] ? kind : DEFAULT.kind) + '.png';
+  const photoPath = kind => photo.base + (KINDS[kind] ? kind : DEFAULT.kind) + '.webp';
   function photoUrl(kind, paint) { return photo.cache[kind + paint] || photoPath(kind); }
   const WHEEL_FIX = { euro: [[71 / 300, 107 / 150, 17 / 150], [212 / 300, 107 / 150, 17 / 150]], jdm: [[78 / 300, 106 / 150, 17 / 150], [219 / 300, 106 / 150, 17 / 150]], exotic: [[77 / 300, 104 / 150, 20 / 150], [229 / 300, 103 / 150, 21 / 150]] }; // per-photo [cx/W, cy/H, R/H] overrides, replaces detection
   const partsKey = p => p ? '|' + [p.wheel, p.caliper, p.accent === 'body' ? 'body' : p.accent, p.tint, p.rim || ''].join(',') : '';
@@ -310,7 +310,7 @@
   const RIMG = {}, RIMP = {}, RIMT = {};
   function loadRim(id) {
     if (!id || !RIM_IDS[id] || RIMG[id]) return Promise.resolve();
-    return RIMP[id] || (RIMP[id] = new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { RIMG[id] = im; res(); }; im.onerror = () => res(); im.src = photo.base.replace('bodies/', 'rims/') + id + '.png'; }));
+    return RIMP[id] || (RIMP[id] = new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { RIMG[id] = im; res(); }; im.onerror = () => res(); im.src = photo.base.replace('bodies/', 'rims/') + id + '.webp'; }));
   }
   function rimColor(hex) { hex = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#1d1f23'; const L = lum(hex); if (L >= 0.2) return hex; const c = rgbOf(hex), k = 0.38; return 'rgb(' + c.map(v => Math.round(v + (128 - v) * k)).join(',') + ')'; }
   function rimArt(id, col) {
