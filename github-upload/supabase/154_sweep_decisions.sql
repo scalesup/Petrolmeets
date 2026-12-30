@@ -111,6 +111,6 @@ select jsonb_build_object(
   'auto_approved_later_fixed', (select count(*) from reviews r join meets m on m.id = r.meet_id where r.created_at > now() - make_interval(days => p_days) and r.decision = 'auto_approved'
       and (m.status in ('removed','rejected') or exists (select 1 from meet_edits me where me.meet_id = m.id))),
   'decisions_logged', (select count(*) from sweep_decisions where created_at > now() - make_interval(days => p_days))
-) $$;
+) where public.is_admin() or public.is_moderator() or auth.role() = 'service_role' $$;   -- staff only; anyone else gets null
 revoke all on function public.pm_sweep_baseline(int) from public, anon;
 grant execute on function public.pm_sweep_baseline(int) to authenticated;   -- admin page only shows it to staff
