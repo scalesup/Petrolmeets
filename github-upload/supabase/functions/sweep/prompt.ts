@@ -183,3 +183,4 @@ TONE AND SAFETY
   shut it down"), set cancellation_signal false but flag it clearly in
   notes_for_moderator — these should not be published. It is still a car
   event: set is_car_event true so moderators see it.`;
+

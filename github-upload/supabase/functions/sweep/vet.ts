@@ -112,3 +112,4 @@ export const NAME_PROMPT = `You name an Instagram account for a public car-meet 
 Use the profile name when it is clearly the group's or business's name. If the profile name is empty, just the handle, or a person's first name, build the name from the handle by splitting it into words ("dreamersofdrift" → "Dreamers of Drift", "atx_tunerz_society" → "ATX Tunerz Society", "night_shift_cars_slurpees" → "Night Shift Cars & Slurpees").
 Title Case. Keep common abbreviations in capitals (ATX, JDM, BMW, CCA, USA). No emojis, no decorative symbols, no "@".
 Return ONLY JSON: {"name": "..."}`;
+

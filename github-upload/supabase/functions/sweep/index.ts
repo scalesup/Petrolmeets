@@ -156,7 +156,7 @@ async function sweepHashtag(tag: string, today: string, stats: any, errors: any[
     try {
       const crew = await crewForOwner(owner.username, owner.full_name, tag);
       if (crew.status === 'removed') continue;
-      await processPost(crew, post, today, stats, 'hashtag');
+      await processPost(crew, post, today, stats, 'hashtag', '#' + tag);
       stats.hashtag_posts++;
     } catch (e) {
       errors.push({ hashtag: tag, post: code, error: String(e) });
@@ -189,7 +189,7 @@ async function sweepVenueFeed(feed: any, today: string, stats: any, errors: any[
     try {
       const crew = await crewForOwner(owner.username, owner.full_name, '', 'venue @' + feed.handle);
       if (crew.status === 'removed') continue;
-      await processPost(crew, post, today, stats, 'venue_tag');
+      await processPost(crew, post, today, stats, 'venue_tag', 'venue @' + feed.handle);
       stats.venue_posts++;
     } catch (e) { errors.push({ venue: feed.handle, post: post.id, error: String(e) }); if (String(e).includes('OUT_OF_CREDITS')) throw e; }
   }
@@ -233,7 +233,7 @@ async function sweepFbQuery(query: string, today: string, stats: any, errors: an
       ev?.social_context?.text, ev?.cover_photo?.accessibility_caption].filter(Boolean).join('\n');
     const img = ev?.cover_photo?.eventImage?.uri ?? ev?.cover_photo?.photo?.image?.uri;
     const post = { id, url: ev.event_url ?? ev.url ?? ev.eventUrl ?? null, caption, postedAt: new Date().toISOString(), images: img ? [img] : [], raw: ev };
-    try { await processPost(fbCrew, post, today, stats, 'fb_event'); stats.fb_events++; }
+    try { await processPost(fbCrew, post, today, stats, 'fb_event', query); stats.fb_events++; }
     catch (e) { errors.push({ fb: query, event: ev.id, error: String(e) }); if (String(e).includes('OUT_OF_CREDITS')) throw e; }
   }
 }
@@ -388,17 +388,40 @@ function applyRules(out: any, caption: string, crewName: string, today: string) 
 // ---------- Hands-off vetting (109): close junk, place the venue, merge duplicates, investigate, then the second check ----------
 type Ctx = { out: any; flags: string[]; conf: number; crew: any; post: { caption: string; postedAt: string | null; raw?: any }; imgs: any[];
   capId: string; exId: string; today: string; reviewId?: string | null; meetId?: string | null; evidence?: any[]; investigated?: boolean; summary?: string;
-  host?: { userId: string | null } | null };   // host: typed in by the verified host on petrolmeets.com/host/ (115)
+  host?: { userId: string | null } | null;
+  src?: { type: string; ref: string | null; capturedAt: string | null } };   // Phase 0 (154): where the post came from, for sweep_decisions   // host: typed in by the verified host on petrolmeets.com/host/ (115)
 
 async function writeReview(c: Ctx, f: Record<string, any>) {
-  if (c.reviewId) { await db.from('reviews').update(f).eq('id', c.reviewId); return c.reviewId; }
-  const { data } = await db.from('reviews').insert({ extraction_id: c.exId, kind: 'extraction', ...f }).select('id').single();
-  c.reviewId = data?.id ?? null; return c.reviewId;
+  if (c.reviewId) await db.from('reviews').update(f).eq('id', c.reviewId);
+  else { const { data } = await db.from('reviews').insert({ extraction_id: c.exId, kind: 'extraction', ...f }).select('id').single(); c.reviewId = data?.id ?? null; }
+  await logDecision(c, f);
+  return c.reviewId;
+}
+
+// Phase 0 (154): one sweep_decisions row per bot decision. Measurement only: it never changes what goes live,
+// and a failed write is ignored so logging can't break the pipeline.
+async function logDecision(c: Ctx, f: Record<string, any>) {
+  try {
+    const S = await aaSettings(), bc = f.bot_check ?? {};
+    const outcome = f.decision === 'auto_approved' ? 'auto_approved' : f.decision === 'auto_merged' ? 'merged' : f.decision === 'auto_rejected' ? 'closed'
+      : f.investigate === 'pending' ? 'investigate' : bc.conflict ? 'conflict' : c.out?.cancellation_signal ? 'cancellation' : 'review';
+    const days = c.out?.date ? Math.round((Date.parse(c.out.date + 'T12:00:00Z') - Date.parse(c.today + 'T12:00:00Z')) / 864e5) : null;
+    await db.from('sweep_decisions').insert({
+      capture_id: c.capId, extraction_id: c.exId, review_id: c.reviewId ?? null, meet_id: f.meet_id ?? c.meetId ?? null,
+      source_type: c.src?.type ?? null, source_ref: c.src?.ref ?? null, captured_at: c.src?.capturedAt ?? null,
+      prompt_version: PROMPT_VERSION, model: MODEL, score: c.conf, score_reasons: c.out?.confidence_reasons ?? null, flags: c.flags,
+      gates: { threshold: S.min, above_threshold: c.conf >= S.min, auto_approve_on: S.on, days_out: days,
+        has_venue: !!(c.out?.venue_text || c.out?.address_text), has_time: !!c.out?.start_time, has_date: !!c.out?.date, host: !!c.host },
+      second_check: bc.checks && Object.keys(bc.checks).length ? { checks: bc.checks, reason: bc.reason ?? null } : null,
+      investigated: !!c.investigated, investigate_result: f.investigate === 'failed' ? 'failed' : c.investigated ? 'done' : null,
+      outcome, outcome_reason: String(bc.reason ?? '').slice(0, 500) || null,
+    });
+  } catch (_) { /* measurement only */ }
 }
 const now = () => new Date().toISOString();
 async function close(c: Ctx, reason: string, stats: any, meetId: string | null = c.meetId ?? null) {
   if (meetId) await db.from('meets').update({ status: 'rejected' }).eq('id', meetId).eq('status', 'pending');
-  await writeReview(c, { decision: 'auto_rejected', reject_reason: /past|recap|date/i.test(reason) ? 'past' : /outside/i.test(reason) ? 'other' : /dupl|already/i.test(reason) ? 'duplicate' : 'not_event',
+  await writeReview(c, { decision: 'auto_rejected', reject_reason: /past|recap|date/i.test(reason) ? 'past' : /outside/i.test(reason) ? 'out_of_area' : /dupl|already/i.test(reason) ? 'duplicate' : 'not_event',
     decided_at: now(), meet_id: meetId, investigate: c.investigated ? 'done' : null, bot_check: { reason: 'Closed by the bot: ' + reason, evidence: c.evidence ?? [] } });
   stats.auto_closed = (stats.auto_closed ?? 0) + 1;
 }
@@ -603,9 +626,9 @@ async function investigateLater(c: Ctx, need: string[], stats: any) {
 }
 
 // ---------- The investigator: web research for held meets (POST { "investigate": true }, every 10 minutes) ----------
-async function claudeSearch(system: string, content: any[], city: string, maxTokens = 1800) {
+async function claudeSearch(system: string, content: any[], city: string, maxTokens = 1800, region = 'Texas') {
   const messages: any[] = [{ role: 'user', content }];
-  const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', city, region: 'Texas', country: 'US', timezone: TZ } }];
+  const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', city, region, country: 'US', timezone: TZ } }];
   let model = INV_MODEL;
   for (let turn = 0; turn < 4; turn++) {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -654,7 +677,8 @@ async function ctxForReview(r: any, today: string): Promise<Ctx | null> {
   return { out: { ...(ex.output ?? {}) }, flags: [...(ex.flags ?? [])], conf: Number(ex.confidence ?? 0), crew,
     post: { caption: cap.caption ?? '', postedAt: cap.posted_at, raw: cap.raw, url: cap.source_url } as any, imgs: await loadImages(cap.image_paths, 2),
     capId: cap.id, exId: ex.id, today, reviewId: r.id, meetId: r.meet_id,
-    host: cap.raw?.host_post ? { userId: cap.raw.user_id ?? null } : null, investigated: cap.raw?.host_post ? true : undefined };
+    host: cap.raw?.host_post ? { userId: cap.raw.user_id ?? null } : null, investigated: cap.raw?.host_post ? true : undefined,
+    src: { type: cap.raw?.host_post ? 'submission' : 'recheck', ref: '@' + crew.handle, capturedAt: null } };
 }
 
 async function investigateWaiting(stats: any, errors: any[], t0: number) {
@@ -667,6 +691,7 @@ async function investigateWaiting(stats: any, errors: any[], t0: number) {
     try {
       const c = await ctxForReview(r, today);
       if (!c) { await db.from('reviews').update({ investigate: 'failed' }).eq('id', r.id); continue; }
+      if (!c.host) c.src = { type: 'investigate', ref: '@' + c.crew.handle, capturedAt: null };
       if (c.host) { stats.host_posts = (stats.host_posts ?? 0) + 1; await settle(c, stats); continue; }   // the host typed it: no research, straight to the checks
       const S = await aaSettings();
       const mk = S.markets.find(m => m.name === c.crew.market) ?? S.markets[0];
@@ -674,9 +699,9 @@ async function investigateWaiting(stats: any, errors: any[], t0: number) {
       const tag = igPlace(c.post.raw);
       const need = (r.bot_check?.need ?? []) as string[];
       const res = await claudeSearch(INVESTIGATE_PROMPT, [...imageBlocks(c.imgs.slice(0, 1)), { type: 'text', text: JSON.stringify({
-        today, market: mk.name + ', Texas', missing: need, host: { handle: '@' + c.crew.handle, name: c.crew.name, usual_venues: hv },
+        today, market: mk.name + ', ' + (mk.region ?? 'Texas'), missing: need, host: { handle: '@' + c.crew.handle, name: c.crew.name, usual_venues: hv },
         post: { url: (c.post as any).url, posted_at: c.post.postedAt, caption: c.post.caption.slice(0, 2500), instagram_place_tag: tag ? { name: tag.name, address: tag.address } : null },
-        extracted: { title: c.out.title, date: c.out.date, start_time: c.out.start_time, end_time: c.out.end_time, venue: c.out.venue_text, address: c.out.address_text, city: c.out.city } }) }], mk.name);
+        extracted: { title: c.out.title, date: c.out.date, start_time: c.out.start_time, end_time: c.out.end_time, venue: c.out.venue_text, address: c.out.address_text, city: c.out.city } }) }], mk.name, 1800, mk.region ?? 'Texas');
       stats.investigated++;
       c.investigated = true;
       c.evidence = (Array.isArray(res.evidence) ? res.evidence : []).filter((e: any) => e?.url).slice(0, 6).map((e: any) => ({ url: String(e.url).slice(0, 300), says: String(e.says ?? '').slice(0, 300) }));
@@ -712,7 +737,7 @@ async function recheckWaiting(stats: any, errors: any[]) {
 }
 
 // ---------- Per-post pipeline ----------
-async function processPost(crew: any, post: any, today: string, stats: any, kind: 'post' | 'hashtag' | 'venue_tag' | 'fb_event' = 'post') {
+async function processPost(crew: any, post: any, today: string, stats: any, kind: 'post' | 'hashtag' | 'venue_tag' | 'fb_event' = 'post', srcRef: string | null = null) {
   // Dedupe: skip posts already stored. This saves both a credit and an LLM call on later nights.
   const { data: seen } = await db.from('captures').select('id').eq('platform', crew.platform).eq('source_post_id', post.id).maybeSingle();
   if (seen) { stats.skipped++; stats.skipped_seen++; return; }
@@ -776,7 +801,8 @@ async function processPost(crew: any, post: any, today: string, stats: any, kind
 
     if (!out.is_car_event && !flags.includes('past_event') && !out.cancellation_signal) return;   // not an event: nothing to review or log
 
-    const ctx: Ctx = { out, flags, conf, crew, post: { caption: post.caption, postedAt: post.postedAt, raw: post.raw, url: post.url } as any, imgs, capId: cap.id, exId: ex!.id, today };
+    const ctx: Ctx = { out, flags, conf, crew, post: { caption: post.caption, postedAt: post.postedAt, raw: post.raw, url: post.url } as any, imgs, capId: cap.id, exId: ex!.id, today,
+      src: { type: kind === 'post' ? 'crew' : kind === 'venue_tag' ? 'venue_feed' : kind === 'fb_event' ? 'facebook' : kind, ref: srcRef ?? '@' + crew.handle, capturedAt: new Date().toISOString() } };
     const { venueId } = (await settle(ctx, stats)) ?? {} as any;
 
     // A tagged account that matches the meet's venue becomes a weekly venue feed
@@ -983,3 +1009,4 @@ Deno.serve(async (req) => {
 
   return Response.json({ ...stats, errors, ms: Date.now() - t0 }); // always 200 so the reason is visible; failures are in `errors`
 });
+
