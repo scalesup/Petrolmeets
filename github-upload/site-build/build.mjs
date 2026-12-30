@@ -281,7 +281,7 @@ function postPage(p, recent, cfg) {
     + (p.dek ? `<p class="dek">${esc(p.dek)}</p>` : '')
     + `<p class="mute" style="font-size:16px;font-weight:600;margin:12px 0 0">${esc(byline)} · ${esc(fmt(p.published_at, { month: 'long', day: 'numeric', year: 'numeric' }))}${p.read_time ? ' · ' + p.read_time + ' min read' : ''}</p>`
     + (p.cover_url ? `<img class="cover" src="${esc(p.cover_url)}" alt="${esc(p.cover_alt || '')}" style="${focus}">` + (p.cover_credit ? `<p class="credit">${esc(p.cover_credit)}</p>` : '') : '<div class="dash" style="margin:26px 0 30px"></div>')
-    + (sp ? `<p class="mute" style="font-size:14px">This post is paid for by ${sp.link ? `<a href="${esc(sp.link)}" rel="sponsored noopener">${esc(sp.advertiser)}</a>` : esc(sp.advertiser)}. PetrolMeets wrote it with them.</p>` : '')
+    + (sp ? `<p class="mute" style="font-size:16px">This post is paid for by ${sp.link ? `<a href="${esc(sp.link)}" rel="sponsored noopener">${esc(sp.advertiser)}</a>` : esc(sp.advertiser)}. PetrolMeets wrote it with them.</p>` : '')
     + `<article class="post">${md(p.body_md, !!sp)}</article>`
     + (meet ? `<div class="card" style="margin-top:28px"><span class="k">The meet</span><div style="font-size:20px;font-weight:800;margin:4px 0">${esc(meet.title)}</div><p class="mute" style="margin:0">${esc(fmt(meet.starts_at, { weekday: 'long', month: 'short', day: 'numeric' }))} · ${esc(tm(meet))} · ${esc(meet.area || 'Austin')}</p><div class="btns"><a class="btn" href="/meets/${esc(meet.slug)}/">Meet details →</a></div></div>` : '')
     + (Array.isArray(p.faq) && p.faq.length ? `<section class="faq"><h2>Questions</h2>${p.faq.map(x => `<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join('')}</section>` : '')
@@ -364,7 +364,7 @@ function sponsoredIndex(list, cfg) {
   return head({ title: 'Sponsored posts | PetrolMeets', desc: 'Every sponsored post on PetrolMeets: Austin car shops, detailers and businesses, written with PetrolMeets and clearly labelled.', path: '/sponsored/', ld, on: 'mag', ...(list.length ? {} : { extra: '<meta name="robots" content="noindex">' }) })
     + `<main id="main" tabindex="-1" class="w" style="padding-top:36px"><div class="k">Paid partnerships</div><h1>Sponsored posts</h1><p class="dek">Austin car businesses we’ve written about with them. Every one is paid for and labelled sponsored.</p><div class="dash"></div>`
     + (list.length ? `<div class="grid">${list.map(p => tile(p)).join('')}</div>` : `<p class="mute" style="margin-top:24px">No sponsored posts yet.</p>`)
-    + `<div class="card" style="margin-top:32px"><b style="font-size:19px">Want your shop here?</b><p class="mute" style="margin:6px 0 0">A sponsored post gets its own page that stays up for good, plus a highlight in the Magazine.</p><div style="display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0"><a class="btn" style="padding:0 22px" href="/advertise/?package=post#order">Request a sponsored post →</a><a class="btn line" style="padding:0 22px" href="mailto:info@petrolmeets.com?subject=Sponsored%20post%20on%20PetrolMeets">Email us</a></div></div>`
+    + `<div class="card" style="margin-top:32px"><b style="font-size:19px">Want your shop here?</b><p class="mute" style="margin:6px 0 0">A sponsored post gets its own page that stays up for good, plus a highlight in the Magazine.</p><div style="display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0"><a class="btn" style="padding:0 22px" href="/advertise/?package=post#order">Request a sponsored post →</a><a class="btn" style="padding:0 22px;background:var(--card);color:var(--ink)" href="/sponsored/example/">See an example</a><a class="btn line" style="padding:0 22px" href="mailto:info@petrolmeets.com?subject=Sponsored%20post%20on%20PetrolMeets">Email us</a></div></div>`
     + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
 }
 const moved = to => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="${SITE}${to}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${to}"></head><body><a href="${to}">This post moved here.</a></body></html>`;
@@ -560,6 +560,33 @@ const BUILDS = [
 const ABOUT_DIM = {"mazda": [640, 412], "dart": [640, 427], "mustang": [640, 310], "meet": [640, 193], "track": [640, 280], "veloster": [640, 459]};
 // Wes's own photos (Dec 24). Superhero and Transformers marks, plates and slogans are blurred in the files themselves.
 const abPic = (n, alt, eager) => `<img class="ab-img" src="/assets/about/${n}-640.webp" srcset="/assets/about/${n}-640.webp 640w, /assets/about/${n}-1200.webp 1200w" sizes="(min-width:900px) 820px, calc(100vw - 40px)" width="${ABOUT_DIM[n][0]}" height="${ABOUT_DIM[n][1]}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+// Dec 29 (Grok): a real page for hosts, promoters and vendors (the menu link used to open a FAQ answer on the home page)
+function promotersPage(cfg) {
+  const open = !!(cfg.app_public && (cfg.ios || cfg.android));
+  const faq = [
+    ['Does it cost anything to list a meet?', 'No. Listing a meet and claiming your page are free.'],
+    ['How do meets get on PetrolMeets?', 'We read hosts’ public posts every night and add what we find. You can also submit a meet yourself, or claim your page and post meets directly.'],
+    ['How do I claim my page?', 'Sign in with your email, enter your Instagram or TikTok page, and put the code we give you in your bio. Once it matches, the page is yours.'],
+    ['I’m a vendor. How do hosts find me?', 'Make a vendor profile in the app with what you do, where you work and a way to book you. Hosts can find you and add you to their meets.'],
+  ];
+  const ld = [{ '@context': 'https://schema.org', '@type': 'WebPage', name: 'PetrolMeets for promoters, hosts and vendors', url: SITE + '/promoters/', isPartOf: { '@type': 'WebSite', name: 'PetrolMeets', url: SITE } },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
+  const card = (k, title, text, href, cta) => `<div class="card" style="display:flex;flex-direction:column;align-items:flex-start;gap:8px"><div class="k" style="margin:0">${k}</div><h2 style="margin:0;font-size:22px">${title}</h2><p style="margin:0;max-width:60ch">${text}</p><a class="btn" style="margin-top:8px;padding:0 20px" href="${href}">${cta}</a></div>`;
+  return head({ title: 'For promoters, hosts and vendors | PetrolMeets', desc: 'Run car meets or work them? Claim your PetrolMeets page, submit a meet, or get found by hosts as a vendor. Free for hosts around Austin.', path: '/promoters/', ld, on: 'promoters' })
+    + `<main id="main" tabindex="-1" class="w" style="padding-top:36px;max-width:860px"><div class="k">For promoters</div><h1>Run meets or work them?</h1>`
+    + `<p class="dek" style="max-width:46ch">Get your meets in front of the drivers who show up. Free for hosts.</p>`
+    + `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:24px">`
+    + card('HOSTS', 'Claim your page', 'Fix a time, cancel a date or update your details yourself. Changes show on PetrolMeets within the hour.', '/host/', 'Claim your page →')
+    + card('HOSTS', 'Submit a meet', 'Got a meet coming up that isn’t on the map yet? Send it in and we’ll add it after a quick check.', '/?submit=1', 'Submit a meet →')
+    + card('VENDORS', 'Get booked at meets', 'Food trucks, detailers, DJs and photographers: make a vendor profile so hosts can find you and book you.', '/app/?vendor=mine', 'Make a vendor profile →')
+    + card('BRANDS', 'Advertise', 'Reach Austin drivers on the map, in the weekly email and in the Magazine.', '/advertise/', 'Advertise with us →')
+    + `</div>`
+    + `<h2>Already on PetrolMeets?</h2><p style="max-width:62ch">Your crew may already have a page. <a href="/hosts/">See all hosts</a>.</p>`
+    + `<h2>Questions</h2><div class="faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`
+    + `<p class="mute" style="margin-top:22px;max-width:62ch">Hosts and vendors follow our <a href="/guidelines/">Community Guidelines</a> and <a href="/terms/">Terms</a>. Questions: <a href="mailto:info@petrolmeets.com">info@petrolmeets.com</a>.</p>`
+    + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg);
+}
+
 function aboutPage(cfg) {
   const ld = { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About PetrolMeets', url: SITE + '/about/',
     about: { '@type': 'Organization', name: 'PetrolMeets', url: SITE, founder: { '@type': 'Person', name: 'Wes' }, slogan: 'Make it your own.' } };
@@ -772,7 +799,10 @@ function buildHubs(upcoming, past, cfg) {
   const ym = d => fmt(d, { year: 'numeric', month: '2-digit' }).replace(/(\d+)\/(\d+)/, '$2-$1');   // YYYY-MM in Central time
   const months = {}; metroAll.forEach(m => { (months[ym(m.starts_at)] = months[ym(m.starts_at)] || []).push(m); });
   const thisMonth = ym(now), monthName = k => new Date(k + '-15T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
-  const monthKeys = Object.keys(months).filter(k => months[k].length >= 3 && k >= ym(now - 120 * 864e5) && k <= ym(now + 75 * 864e5)).sort();
+  const addMo = (k, n) => { const [y, mo] = k.split('-').map(Number), d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+  const nextTwo = [addMo(thisMonth, 1), addMo(thisMonth, 2)];   // Dec 29 (Grok): the next two months always get a page
+  nextTwo.forEach(k => { months[k] = months[k] || []; });
+  const monthKeys = Object.keys(months).filter(k => (months[k].length >= 3 || nextTwo.includes(k) || k === thisMonth && months[k].length) && k >= ym(now - 120 * 864e5) && k <= ym(now + 75 * 864e5)).sort();
   const monthPath = k => '/car-meets/' + slugify(monthName(k)) + '/';
   monthKeys.filter(k => k >= thisMonth).slice(0, 2).forEach(k => HUB.more.push([monthPath(k), monthName(k)]));
   const dayK = d => fmt(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -782,17 +812,18 @@ function buildHubs(upcoming, past, cfg) {
       answer = tn.length ? `Car meets near Austin tonight (${when}): ${whoWhen(tn)}${tn.length > 3 ? ` and ${tn.length - 3} more` : ''}.`
         : `No night car meets are listed near Austin for tonight (${when}).${upl[0] ? ` The next one is ${upl[0].title}, ${fmt(upl[0].starts_at, { weekday: 'long', month: 'short', day: 'numeric' })} at ${tm(upl[0])}${upl[0].area ? ' in ' + upl[0].area : ''}.` : ''}`; }
     emit(path, { answer, title: t.title + ' | PetrolMeets', desc: `${plural(upl.length, t.place.replace(/ around Austin$/, '').replace(/s$/, ''), t.place.replace(/ around Austin$/, ''))} coming up around Austin, Texas, plus recent ones. Times, places and hosts.`,
-      kicker: `Austin, TX · ${t.label} · ${upl.length} coming up`, script: t.script, h1: 'AUSTIN', intro: t.intro, up: upl, past: p, faq: faqFor(t.place, t.list, upl), crumb: t.label, index: upl.length > 0 }); });
+      kicker: `Austin, TX · ${t.label} · ${upl.length} coming up`, script: t.script, h1: 'AUSTIN', intro: t.intro, up: upl, past: p, faq: faqFor(t.place, t.list, upl), crumb: t.label, index: upl.length > 0 || p.length >= 3 }); });
   monthKeys.forEach((k, i) => { const l = months[k], [u, p] = split(l), upl = up(u), name = monthName(k), cur = k === thisMonth, fut = k > thisMonth;
     const f = hubFacts(l), prev = monthKeys[i - 1], next = monthKeys[i + 1];
-    const intro = `${plural(l.length, 'car meet')} around Austin in ${name}${fut ? ', on the calendar so far' : ''}. Every meet, cruise and car show PetrolMeets has listed for the month, with times, places and hosts.`
+    const intro = !l.length ? `No car meets are listed around Austin for ${name} yet. Hosts post most meets two to four weeks ahead, so check back; new meets go up every night.` : `${plural(l.length, 'car meet')} around Austin in ${name}${fut ? ', on the calendar so far' : ''}. Every meet, cruise and car show PetrolMeets has listed for the month, with times, places and hosts.`
       + (f.day ? ` The busiest day is ${f.day}.` : '') + (f.free + f.priced ? ` ${f.free} of ${f.free + f.priced} with a listed price ${fut || cur ? 'are' : 'were'} free.` : '')
       + (prev || next ? ` See also ${[prev && monthName(prev), next && monthName(next)].filter(Boolean).join(' and ')}.` : '');
     const introHtml = esc(intro).replace(/See also (.+)\.$/, (_, x) => 'See also ' + [prev, next].filter(Boolean).reduce((h, kk) => h.replace(esc(monthName(kk)), `<a href="${monthPath(kk)}">${esc(monthName(kk))}</a>`), x) + '.');
     emit(monthPath(k), { title: `Car meets in Austin, ${name} | PetrolMeets`, desc: intro.slice(0, 155), kicker: `Austin, TX · ${name} · ${plural(l.length, 'meet')}`, script: 'Car meets in Austin', h1: name.toUpperCase(),
       intro, introHtml, up: upl, past: p, pastMax: 60, pastHead: upl.length ? `Earlier in ${name}` : `${name} on PetrolMeets`, empty: fut || cur ? '' : `${name} is over. Every meet from that month is listed below.`,
-      faq: faqFor(`car meets around Austin in ${name}`, l, upl), crumb: name, index: true }); });
+      faq: l.length ? faqFor(`car meets around Austin in ${name}`, l, upl) : [], crumb: name, index: l.length > 0 }); });
   // Host pages + the badge hosts can put on their own site / link in bio
+  const hostRows = [];
   Object.entries(hosts).forEach(([k, h]) => { const [u, p] = split(h.list), upl = up(u), path = '/hosts/' + k + '/', o = h.org, ig = o.handle ? String(o.handle).replace(/^@/, '') : '';
     const status = o.status === 'promoter' ? '★ PetrolMeets Promoter' : h.list.some(m => m.verified) ? '✓ Verified host' : 'Host';
     const sc = [...new Set(h.list.flatMap(m => (m.scenes || []).map(x => String(x).toLowerCase())).filter(x => SCENE_NAMES[x]))].map(x => SCENE_NAMES[x]);
@@ -812,7 +843,22 @@ function buildHubs(upcoming, past, cfg) {
       + `<label for="pm-badge" style="font-weight:700">Add this link to your website or link in bio</label><textarea id="pm-badge" readonly rows="2" style="width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--rule);background:var(--well);color:var(--ink);font:15px ui-monospace,monospace" onclick="this.select()">${esc(snippet)}</textarea></section>`
       + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg));
     made.push({ path, upcoming: upl.length, index: idx });
+    hostRows.push({ path, name: o.name || '@' + ig, ig, status, sc, up: upl.length, total, idx, next: upl[0] || null });
   });
+  // Dec 29 (Grok): /hosts/ was a 404 while every host page sat in the sitemap. One page that lists them all.
+  { const rows = hostRows.filter(r => r.idx).sort((a, b) => (b.up - a.up) || (b.total - a.total) || a.name.localeCompare(b.name));
+    const ld = [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Car meet hosts around Austin', url: SITE + '/hosts/', isPartOf: { '@type': 'WebSite', name: 'PetrolMeets', url: SITE },
+        mainEntity: { '@type': 'ItemList', numberOfItems: rows.length, itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: r.name, url: SITE + r.path })) } },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Meets', item: SITE + '/meets/' }, { '@type': 'ListItem', position: 2, name: 'Hosts', item: SITE + '/hosts/' }] }];
+    put('hosts/index.html', head({ title: 'Car meet hosts around Austin | PetrolMeets', desc: `The ${plural(rows.length, 'crew')} and hosts behind the car meets on PetrolMeets around Austin, Texas, with what each one has coming up.`, path: '/hosts/', ld, on: 'meets' })
+      + `<main id="main" tabindex="-1" class="w" style="padding-top:36px"><div class="k">Austin, TX · ${plural(rows.length, 'host')}</div><h1>All hosts</h1>`
+      + `<p style="max-width:62ch">The crews, shops and clubs behind the meets on PetrolMeets. Hosts with something coming up are listed first.</p>`
+      + `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:20px">${rows.map(r => `<div class="card" style="display:flex;flex-direction:column;gap:6px"><a href="${r.path}" style="font-size:20px;font-weight:800;color:var(--ink)">${esc(r.name)}</a>`
+        + `<span class="mute">${esc([r.status, r.up ? plural(r.up, 'meet') + ' coming up' : plural(r.total, 'meet') + ' on PetrolMeets', r.sc.join(', ')].filter(Boolean).join(' · '))}</span>`
+        + (r.next ? `<p style="margin:0">Next: <a href="/meets/${r.next.slug}/">${esc(r.next.title)}</a>, ${esc(fmt(r.next.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }))}</p>` : '') + `</div>`).join('')}</div>`
+      + `<section class="card" style="margin-top:32px"><b style="font-size:19px">Run meets?</b><p class="mute" style="margin:6px 0 12px">Claim your page to fix a time, cancel a date or update your details yourself.</p><p style="margin:0"><a class="btn" href="/promoters/">For promoters →</a></p></section>`
+      + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + foot(cfg));
+    made.push({ path: '/hosts/', upcoming: rows.length, index: rows.length > 0, label: 'All hosts' }); }
   return made;
 }
 
@@ -940,12 +986,22 @@ posts.forEach(p => put(postUrl(p).slice(1) + 'index.html', postPage(p, editorial
   const rules = sponsoredPosts.map(p => `/news/${p.slug}/   /sponsored/${p.slug}/   301!\n/news/${p.slug}   /sponsored/${p.slug}/   301!`).join('\n');
   writeFileSync(rp, base + '\n\n' + MARK + '\n' + rules + '\n'); }
 put('sponsored/index.html', sponsoredIndex(sponsoredPosts, cfg));
+// Dec 29 (Grok): a sample sponsored post so shops can see what they'd get. Made-up shop, labelled EXAMPLE, kept out of search.
+{ const ex = { slug: 'example', title: 'What a sponsored post looks like', dek: 'A sample page for shops thinking about a sponsored post. The shop below is made up.', published_at: new Date().toISOString(),
+    byline: 'PetrolMeets', read_time: 2, sponsor: { advertiser: 'Your Shop Name' },
+    body_md: 'This is an example. Your real post is written with you and tells drivers who you are, what you do and why they should stop by.\n\n## What goes in a post\n\n- Your story: how the shop started and what you’re known for.\n- Photos of your work, shot by you or by us.\n- Where to find you, your hours and how to book.\n- A link to your site or booking page, marked as sponsored.\n\n## What you get\n\nA page of your own that stays up for good, a spot in the Magazine the week it goes live, and a link from your listing on PetrolMeets.\n\nEvery sponsored post is labelled at the top, as the FTC’s endorsement rules require.',
+    faq: [{ q: 'Is this a real shop?', a: 'No. This page is a sample. Real sponsored posts name the business that paid for them.' }] };
+  let html = postPage(ex, editorial.slice(0, 2), cfg);
+  html = html.replace(/<meta name="robots"[^>]*>/g, '').replace('</head>', '<meta name="robots" content="noindex,follow"></head>')
+    .replace('<main id="main" tabindex="-1" class="w" style="padding-top:40px">', '<main id="main" tabindex="-1" class="w" style="padding-top:40px"><div class="card" role="note" style="margin:0 0 20px;border:2px dashed var(--hot)"><b style="font-size:19px">EXAMPLE PAGE</b><p style="margin:6px 0 12px">This shows what a sponsored post looks like. The shop is made up and nothing here is a real offer.</p><a class="btn" href="/advertise/?package=post#order">Request a sponsored post →</a></div>');
+  put('sponsored/example/index.html', html); }
 put('llms.txt', llms(upcoming, posts, hubs));
 put('advertise/index.html', advertisePage(cfg, await rpc('web_stats')));
 for (const pol of POLICIES) put(pol.path.slice(1) + 'index.html', policyPage(pol, cfg));
 put('legal/index.html', legalHub(cfg));
 put('host/index.html', hostPage(cfg));
 put('about/index.html', aboutPage(cfg));
+put('promoters/index.html', promotersPage(cfg));
 put('calendar/index.html', calendarPage(cfg));
 put('r/index.html', reviewLinkPage(cfg));
 put('news/preview/index.html', magPreview(cfg));
@@ -969,7 +1025,7 @@ const fileMod = path => {
 };
 const meetMod = newest(upcoming.map(m => iso(m.updated_at || m.starts_at))) || nowIso, postMod = newest(posts.map(p => iso(p.updated_at || p.published_at))) || nowIso;
 const lm = d => `<lastmod>${d}</lastmod>`;
-const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'daily', '0.8'], ['/advertise/', 'weekly', '0.5'], ['/about/', 'monthly', '0.5'], ['/terms/', 'monthly', '0.2'], ['/privacy/', 'monthly', '0.2'], ['/guidelines/', 'monthly', '0.2'], ['/legal/', 'monthly', '0.2'], ['/accessibility/', 'monthly', '0.3'], ['/cookies/', 'monthly', '0.2'], ['/copyright/', 'monthly', '0.2'], ['/advertising-policy/', 'monthly', '0.2'], ['/ratings-policy/', 'monthly', '0.2'], ['/safety/', 'monthly', '0.3'], ['/calendar/', 'weekly', '0.5']].concat(sponsoredPosts.length ? [['/sponsored/', 'weekly', '0.4']] : [])
+const urls = [['/', 'daily', '1.0'], ['/meets/', 'hourly', '0.9'], ['/news/', 'daily', '0.8'], ['/advertise/', 'weekly', '0.5'], ['/promoters/', 'monthly', '0.6'], ['/about/', 'monthly', '0.5'], ['/terms/', 'monthly', '0.2'], ['/privacy/', 'monthly', '0.2'], ['/guidelines/', 'monthly', '0.2'], ['/legal/', 'monthly', '0.2'], ['/accessibility/', 'monthly', '0.3'], ['/cookies/', 'monthly', '0.2'], ['/copyright/', 'monthly', '0.2'], ['/advertising-policy/', 'monthly', '0.2'], ['/ratings-policy/', 'monthly', '0.2'], ['/safety/', 'monthly', '0.3'], ['/calendar/', 'weekly', '0.5']].concat(sponsoredPosts.length ? [['/sponsored/', 'weekly', '0.4']] : [])
   .map(([u, f, p]) => `<url><loc>${SITE}${u}</loc>${lm(u === '/' ? newest([meetMod, postMod]) : u === '/meets/' ? meetMod : fileMod(u))}<changefreq>${f}</changefreq><priority>${p}</priority></url>`)
   .concat(hubs.filter(h => h.index).map(h => `<url><loc>${SITE}${h.path}</loc>${lm(fileMod(h.path))}<changefreq>daily</changefreq><priority>${h.path.startsWith('/hosts/') ? '0.5' : '0.8'}</priority></url>`))
   .concat(upcoming.map(m => `<url><loc>${SITE}/meets/${m.slug}/</loc>${lm(iso(m.updated_at || m.starts_at))}<changefreq>daily</changefreq><priority>0.7</priority></url>`))

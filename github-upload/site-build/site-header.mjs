@@ -3,7 +3,7 @@
 // Guidelines), so the menu, the weekly/app button and the page transitions are the same everywhere.
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export const NAV = [['/meets/', 'Meets', 'meets'], ['/news/', 'Magazine', 'mag'], ['/#promoters', 'Promoters', ''], ['/plan/', 'Plan a drive', 'plan']];
+export const NAV = [['/meets/', 'Meets', 'meets'], ['/news/', 'Magazine', 'mag'], ['/promoters/', 'Promoters', 'promoters'], ['/plan/', 'Plan a drive', 'plan']];
 
 // Same look as the homepage header: glass bar, 4 links and the weekly/app button on computers, a Menu button on phones.
 export const HDR_CSS = `.hd{position:sticky;top:0;z-index:20;padding:clamp(8px,2vw,12px) clamp(10px,2.5vw,16px) 0;view-transition-name:pm-hd}
