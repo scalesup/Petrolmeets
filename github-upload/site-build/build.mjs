@@ -223,10 +223,33 @@ function meetPage(m, others, cfg) {
     + (!ended ? `<div class="btns"><a class="btn line" data-ev="calendar" href="/cal/meet-${String(m.id).slice(0, 8)}.ics" download="${esc(slugify(m.title) || 'car-meet')}.ics">Add to calendar</a></div>` : '')
     + `<div class="btns"><a class="btn line" href="/?meet=${m.id}">See it on the map</a></div><p class="mute" style="font-size:16px;margin:0">Don’t use your phone while driving.</p></div>`
     + ((pk => pk.length && !ended ? `<section class="pk" style="margin-top:22px" aria-label="Parking"><b>Parking</b><dl>${pk.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>` : '')(m.parking ? [['Park', m.parking.main], ['Overflow', m.parking.overflow], ['Stay out of', m.parking.avoid]].filter(x => x[1]) : []))
+    + (m.private ? '' : meetSocial(m, ended))
     + (HUB.area[areaKey(m)] ? `<p style="margin:22px 0 0"><a href="${HUB.area[areaKey(m)]}">More car meets in ${esc(m.area)} →</a></p>` : '')
     + `<h2>${ended ? 'What’s on next around Austin' : 'More meets around Austin'}</h2><ul class="list">${others.map(o => mcard(o, '')).join('')}</ul>`
     + `<div style="margin-top:28px">${getApp(cfg)}</div></main>` + meetCounter(m) + foot(cfg);
 }
+
+// Dec 31 (155): highlights from earlier dates of the same meet, this meet's photos, and its chat (read only).
+// Filled in the browser from public RPCs, so it's always current and stays out of search results. Posting happens in the app.
+const meetSocial = (m, ended) => `<section id="pm-social" class="soc" data-id="${m.id}" data-up="${ended ? 0 : 1}" aria-label="Photos and chat" hidden></section>`
+  + `<style>.soc{margin-top:26px;display:grid;gap:22px}.soc h2{margin:0 0 4px}.soc .sub{margin:0 0 10px;color:var(--mute)}`
+  + `.soc .row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:6px}`
+  + `.soc .row figure{flex:0 0 min(78%,420px);margin:0;scroll-snap-align:start;position:relative;border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:var(--well)}`
+  + `.soc img{width:100%;height:100%;object-fit:cover;display:block}.soc figcaption{position:absolute;left:8px;bottom:8px;padding:3px 10px;border-radius:14px;background:rgba(14,14,13,.72);color:#fff;font-size:16px;font-weight:600}`
+  + `.soc .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:14px;overflow:hidden}.soc .grid a{display:block;aspect-ratio:1;background:var(--well)}`
+  + `.soc .chat{display:grid;gap:8px;max-height:420px;overflow-y:auto}.soc .msg{background:var(--card);border-radius:14px;padding:10px 14px;box-shadow:var(--sh)}.soc .msg p{margin:4px 0 0;overflow-wrap:anywhere}.soc .msg .host{color:var(--hot);font-weight:700}</style>`
+  + `<script>(function(){var el=document.getElementById('pm-social');if(!el)return;var id=el.dataset.id,up=el.dataset.up==='1',SB='${SB}',K='${KEY}';`
+  + `function rpc(f,b){return fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}`
+  + `function e(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}`
+  + `function img(p){return SB+'/storage/v1/object/public/garage/'+String(p).split('/').map(encodeURIComponent).join('/')}`
+  + `function day(d){var o={timeZone:'America/Chicago',month:'short',day:'numeric'};if(new Date(d).getFullYear()!==new Date().getFullYear())o.year='numeric';return new Intl.DateTimeFormat('en-US',o).format(new Date(d))}`
+  + `function ago(d){var s=(Date.now()-Date.parse(d))/1e3;return s<3600?Math.max(1,Math.round(s/60))+' min ago':s<86400?Math.round(s/3600)+' h ago':day(d)}`
+  + `var app='/app/?meet='+id;Promise.all([up?rpc('meet_highlights',{p_meet:id}):null,rpc('meet_public_album',{p_meet:id})]).then(function(r){var H=r[0]||{},A=r[1],h='';`
+  + `var hp=(H.photos||[]);if(hp.length){h+='<div><h2>From past meets</h2><p class="sub">'+(H.dates>1?H.dates+' past dates':H.last_at?'Last time · '+day(H.last_at):'')+'</p><div class="row">'+hp.map(function(p){return '<figure><img src="'+img(p.path)+'" alt="Photo by '+e(p.by)+' from '+day(p.meet_at)+'" loading="lazy" decoding="async"><figcaption>'+day(p.meet_at)+'</figcaption></figure>'}).join('')+'</div></div>'}`
+  + `if(A){var ph=A.photos||[],cm=A.comments||[];if(ph.length)h+='<div><h2>Photos · '+ph.length+'</h2><div class="grid">'+ph.slice(0,9).map(function(p){var u=img(p.path);return '<a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="Photo by '+e(p.by)+'" loading="lazy" decoding="async"></a>'}).join('')+'</div>'+(ph.length>9?'<p class="sub" style="margin-top:8px">'+(ph.length-9)+' more in the app.</p>':'')+'</div>';`
+  + `if(up||cm.length)h+='<div><h2>Chat'+(cm.length?' · '+cm.length:'')+'</h2>'+(cm.length?'<div class="chat">'+cm.slice(-30).map(function(c){return '<div class="msg"><b>'+e(c.by)+'</b>'+(c.host?' <span class="host">Host</span>':'')+' <span class="sub">· '+ago(c.at)+'</span><p>'+e(c.body)+'</p></div>'}).join('')+'</div>':'<p class="sub">No messages yet. Ask the host or drivers going a question in the app.</p>')`
+  + `+'<div class="btns"><a class="btn line" href="'+app+'">'+(up?'Join the chat in the app':'Open in the app')+'</a></div></div>'}`
+  + `if(h){el.innerHTML=h;el.hidden=false;var c=el.querySelector('.chat');if(c)c.scrollTop=c.scrollHeight}})})()</script>`;
 
 // Anonymous counters for the host's stats on /host/ (Dec 12): a view of this meet page, directions taps, calendar adds. Same random visitor id as the site's page counter; no account, no personal data.
 const meetCounter = m => `<script>(function(){if(!/(^|\\.)petrolmeets\\.com$/.test(location.hostname))return;var K='${KEY}';function ev(n){try{var v=localStorage.getItem('pm-vid');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('pm-vid',v)}fetch('${SB}/rest/v1/events',{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:n,meet_id:'${m.id}',visitor:v,device:innerWidth>=900?'desktop':'mobile'})}).catch(function(){})}catch(e){}}ev('meet_view');document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-ev]');if(a)ev(a.getAttribute('data-ev'))})})();</script>`;
